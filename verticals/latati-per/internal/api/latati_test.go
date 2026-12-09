@@ -17,7 +17,7 @@ func TestOrderAndStockReservationPersistAsOnePERCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	store.Products["p-1"] = map[string]any{
-		"id": "p-1", "title": "Camisa", "stock": float64(5), "status": "listed",
+		"id": "p-1", "title": "Camisa", "price": float64(10), "currency": "CUP", "stock": float64(5), "status": "listed",
 	}
 	store.VerP["p-1"] = 1
 	if err := store.Save(); err != nil {
@@ -72,7 +72,7 @@ func TestOrderRejectsInsufficientStockWithoutMutation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	store.Products["p-1"] = map[string]any{"id": "p-1", "stock": float64(1)}
+	store.Products["p-1"] = map[string]any{"id": "p-1", "title":"Camisa", "price":float64(10), "stock": float64(1)}
 	if err := store.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -156,4 +156,31 @@ func TestCORSFailsClosedWhenNoOriginsConfigured(t *testing.T) {
 	if res.Code != http.StatusForbidden {
 		t.Fatalf("status = %d, want 403 when origin allowlist is empty", res.Code)
 	}
+}
+
+
+func TestCartOrderCreatesPricedLinesAndCancellationRestoresTrackedStock(t *testing.T) {
+	t.Setenv("PER_STORE_DIR",t.TempDir()+"/shop")
+	store,err:=persist.New(); if err!=nil { t.Fatal(err) }; defer store.Close()
+	store.Products["p-a"]=map[string]any{"id":"p-a","title":"Pan","price":float64(5),"currency":"CUP","stock":float64(3),"status":"listed"}
+	store.Products["p-b"]=map[string]any{"id":"p-b","title":"Leche","price":float64(10),"currency":"CUP","stock":float64(2),"status":"listed"}
+	if err:=store.Save(); err!=nil { t.Fatal(err) }
+	t.Setenv("LATATI_ADMIN_TOKEN","0123456789abcdef0123456789abcdef")
+	t.Setenv("LATATI_ADMIN_PIN","4321")
+	h:=(&Server{Store:store}).Handler()
+	req:=httptest.NewRequest(http.MethodPost,"/api/latati/order",bytes.NewBufferString(`{"thread":"th-1","client_name":"Ana","client_phone":"123456","items":[{"product_id":"p-a","qty":2},{"product_id":"p-b","qty":1}]}`))
+	req.Header.Set("Content-Type","application/json"); req.Header.Set("X-LaTati-Thread","th-1")
+	res:=httptest.NewRecorder(); h.ServeHTTP(res,req)
+	if res.Code!=http.StatusOK { t.Fatalf("create status=%d body=%s",res.Code,res.Body.String()) }
+	var created struct { Order map[string]any `json:"order"` }; if err:=json.Unmarshal(res.Body.Bytes(),&created); err!=nil { t.Fatal(err) }
+	o:=created.Order
+	if o["status"]!="requested" || o["total"]!=float64(20) || len(o["lines"].([]any))!=2 { t.Fatalf("unexpected order: %#v",o) }
+	if store.Products["p-a"]["stock"]!=float64(1) || store.Products["p-b"]["stock"]!=float64(1) { t.Fatal("stock was not reserved for every line") }
+	login:=httptest.NewRecorder(); reqLogin:=httptest.NewRequest(http.MethodPost,"/api/latati/gestor/login",bytes.NewBufferString(`{"pin":"4321"}`)); reqLogin.Header.Set("Content-Type","application/json"); h.ServeHTTP(login,reqLogin)
+	var auth struct{Token string `json:"token"`}; _=json.Unmarshal(login.Body.Bytes(),&auth)
+	id,_:=o["id"].(string)
+	cancel:=httptest.NewRequest(http.MethodPost,"/api/latati/order/"+id+"/status",bytes.NewBufferString(`{"status":"cancelled","reason":"test"}`)); cancel.Header.Set("Content-Type","application/json"); cancel.Header.Set("X-LaTati-Token",auth.Token)
+	cancelRes:=httptest.NewRecorder(); h.ServeHTTP(cancelRes,cancel)
+	if cancelRes.Code!=http.StatusOK { t.Fatalf("cancel status=%d body=%s",cancelRes.Code,cancelRes.Body.String()) }
+	if store.Products["p-a"]["stock"]!=float64(3) || store.Products["p-b"]["stock"]!=float64(2) { t.Fatal("cancellation did not release all reserved stock") }
 }
