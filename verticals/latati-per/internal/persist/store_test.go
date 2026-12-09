@@ -3,6 +3,7 @@ package persist
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -75,9 +76,12 @@ func TestNewDoesNotSeedDemoProducts(t *testing.T) {
 
 func TestLegacyJSONImportsOnceAndKeepsSourceFile(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("PER_STORE_DIR", root+"/per-store")
-	legacyPath := root + "/latati-per.json"
-	t.Setenv("LATATI_LEGACY_JSON_PATH", legacyPath)
+	legacyDir := filepath.Join(root, "legacy-data")
+	if err := os.MkdirAll(legacyDir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PER_DATA_DIR", legacyDir)
+	legacyPath := filepath.Join(legacyDir, "latati-per.json")
 	legacy := shopState{
 		Products: map[string]map[string]any{
 			"p-old": {"id": "p-old", "title": "Datos anteriores", "stock": float64(7)},
@@ -142,8 +146,12 @@ func TestLegacyJSONImportsOnceAndKeepsSourceFile(t *testing.T) {
 
 func TestInvalidLegacyJSONFailsWithoutCreatingPartialEntity(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("PER_STORE_DIR", root+"/per-store")
-	legacyPath := root + "/legacy.json"
+	legacyDir := filepath.Join(root, "legacy-data")
+	if err := os.MkdirAll(legacyDir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PER_DATA_DIR", legacyDir)
+	legacyPath := filepath.Join(root, "legacy.json")
 	t.Setenv("LATATI_LEGACY_JSON_PATH", legacyPath)
 	if err := os.WriteFile(legacyPath, []byte("{invalid"), 0o600); err != nil {
 		t.Fatal(err)
