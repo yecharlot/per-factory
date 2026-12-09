@@ -12,6 +12,38 @@ cd output/inventario && go run ./cmd/server
 Diseñas el dominio en YAML → el generador emite backend, frontend o fullstack enlazados:
 roles, propuestas con `expected_version`, UI, `render.yaml` para Render.
 
+
+## Studio visual (recomendado)
+
+No hace falta editar YAML a mano:
+
+```bash
+go run ./cmd/studio
+# http://127.0.0.1:7171
+```
+
+- Carga plantillas: Inventario, ValesPlus, La Tati, NEXO, Landing
+- Edita entidades, roles y transiciones en el panel
+- **Generar app** escribe en `output/<nombre>`
+- Luego: `cd output/<nombre> && go run ./cmd/server`
+
+### Verticales preset (inspirados en tus repos)
+
+| Preset | Inspiración | Output ejemplo |
+|--------|-------------|----------------|
+| inventario | smart-wms | `output/inventario` |
+| valesplus | ValesPlus / PrismaTec | `output/valesplus` |
+| latati-catalog | Latati / Gestion-Latati | `output/latati-catalog` |
+| nexo-home | NexoWork | `output/nexo-home` |
+| landing-saas | marketing | `output/landing-saas` |
+
+CLI equivalente:
+
+```bash
+go run ./cmd/per-factory specs/verticals/valesplus.yaml -o output/valesplus
+```
+
+
 ## Requisitos
 
 - Go 1.22+

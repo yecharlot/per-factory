@@ -15,3 +15,26 @@
 - Qué invariantes nunca pueden romperse
 
 El generador enlaza el resto.
+
+## Studio visual (sin editar YAML a mano)
+
+```bash
+# desde la raíz del repo per-factory
+go run ./cmd/studio
+# abre http://127.0.0.1:7171
+```
+
+1. Elige plantilla (ValesPlus, La Tati, NEXO, Inventario, Landing)
+2. Ajusta entidades, roles y transiciones en el panel
+3. **Generar app** → escribe en `output/<nombre>`
+4. `cd output/<nombre> && go run ./cmd/server`
+
+## Verticales incluidos como presets
+
+| Preset | Origen inspiración | Entidades |
+|--------|--------------------|-----------|
+| inventario | smart-wms / WMS | InventoryItem |
+| valesplus | ValesPlus / PrismaTec | Vale |
+| latati-catalog | Latati / Gestion-Latati | Product, Order |
+| nexo-home | NexoWork | Job |
+| landing-saas | marketing | (frontend only) |

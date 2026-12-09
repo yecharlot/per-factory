@@ -1,0 +1,52 @@
+app:
+  name: nexo-home
+  kind: fullstack
+  module: github.com/yecharlot/per-app-nexo-home
+  description: Intermediación de servicios del hogar (NexoWork) bajo PER
+
+auth:
+  mode: dev-token
+  roles:
+    client:
+      - job.create
+      - job.read
+    provider:
+      - job.read
+      - job.accept
+      - job.complete
+    admin:
+      - "*"
+
+entities:
+  - name: Job
+    package: job
+    memory: [status, service, zone, client_name, provider_id, price, notes]
+    capabilities: [job.create, job.read, job.accept, job.complete]
+    transitions:
+      - name: Open
+        capability: job.create
+        to: open
+      - name: Accept
+        capability: job.accept
+        from: [open]
+        to: assigned
+      - name: Complete
+        capability: job.complete
+        from: [assigned]
+        to: done
+      - name: Cancel
+        capability: job.create
+        from: [open, assigned]
+        to: cancelled
+    invariants:
+      - legal_status_edge
+
+frontend:
+  theme: slate
+  template: dashboard
+  pages:
+    - type: landing
+      title: NEXO
+      tagline: Servicios del hogar con mandato y estado auditable
+    - type: entity_console
+      entity: Job

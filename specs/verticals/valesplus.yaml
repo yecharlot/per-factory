@@ -1,0 +1,61 @@
+app:
+  name: valesplus
+  kind: fullstack
+  module: github.com/yecharlot/per-app-valesplus
+  description: Vales de pedido para gestores — dominio PER (Latati/ValesPlus)
+
+auth:
+  mode: dev-token
+  roles:
+    gestor:
+      - vale.create
+      - vale.read
+      - vale.edit
+    negocio:
+      - vale.read
+      - vale.confirm
+    admin:
+      - "*"
+
+entities:
+  - name: Vale
+    package: vale
+    memory: [status, client_name, client_phone, product, qty, price, currency, manager_name, manager_phone, notes]
+    capabilities: [vale.create, vale.read, vale.edit, vale.confirm]
+    transitions:
+      - name: Create
+        capability: vale.create
+        to: draft
+      - name: Publish
+        capability: vale.edit
+        from: [draft]
+        to: ready
+      - name: Confirm
+        capability: vale.confirm
+        from: [ready]
+        to: confirmed
+      - name: Cancel
+        capability: vale.edit
+        from: [draft, ready]
+        to: cancelled
+    invariants:
+      - amount_positive
+      - legal_status_edge
+
+ai_modules:
+  - name: vale_assistant
+    role: proposer
+    can_suggest: [Publish]
+    cannot_commit: true
+
+frontend:
+  theme: indigo
+  template: order-flow
+  pages:
+    - type: landing
+      title: ValesPlus
+      tagline: Vales con reglas, versión y roles — no CRUD a ciegas
+    - type: dashboard
+      title: Panel del gestor
+    - type: entity_console
+      entity: Vale

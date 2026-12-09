@@ -1,0 +1,70 @@
+app:
+  name: latati-catalog
+  kind: fullstack
+  module: github.com/yecharlot/per-app-latati-catalog
+  description: Catálogo + pedidos estilo La Tati bajo PER
+
+auth:
+  mode: dev-token
+  roles:
+    manager:
+      - product.write
+      - product.read
+      - order.read
+      - order.update
+    client:
+      - product.read
+      - order.create
+      - order.read
+    admin:
+      - "*"
+
+entities:
+  - name: Product
+    package: product
+    memory: [title, price, currency, stock, status, photo_url]
+    capabilities: [product.write, product.read]
+    transitions:
+      - name: Publish
+        capability: product.write
+        to: listed
+      - name: MarkSold
+        capability: product.write
+        from: [listed]
+        to: sold
+      - name: AdjustStock
+        capability: product.write
+        delta: nonzero
+    invariants:
+      - quantity_non_negative
+  - name: Order
+    package: order
+    memory: [status, product_id, client_name, client_phone, qty, total, manager_phone]
+    capabilities: [order.create, order.read, order.update]
+    transitions:
+      - name: Place
+        capability: order.create
+        to: placed
+      - name: Fulfill
+        capability: order.update
+        from: [placed]
+        to: fulfilled
+      - name: Cancel
+        capability: order.update
+        from: [placed]
+        to: cancelled
+    invariants:
+      - amount_positive
+      - legal_status_edge
+
+frontend:
+  theme: violet
+  template: catalog
+  pages:
+    - type: landing
+      title: La Tati
+      tagline: Catálogo y pedidos con entidades que deciden
+    - type: dashboard
+      title: Gestión
+    - type: entity_console
+      entity: Product
