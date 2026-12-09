@@ -88,6 +88,14 @@ func (s *Server) order(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(http.MaxBytesReader(w,r.Body,64<<10)).Decode(&body); err != nil { http.Error(w,"bad json",400); return }
 	thread,_:=body["thread"].(string); if thread=="" { thread=r.Header.Get("X-LaTati-Thread") }
 	if thread=="" { http.Error(w,"thread required",400); return }
+	name,_:=body["client_name"].(string); phone,_:=body["client_phone"].(string)
+	if strings.TrimSpace(name)=="" { http.Error(w,"client_name required",400); return }
+	digits:=strings.Map(func(ch rune) rune { if ch>='0' && ch<='9' { return ch }; return -1 },phone)
+	if len(digits)<6 { http.Error(w,"valid client_phone required",400); return }
+	deliveryType,_:=body["delivery_type"].(string); if deliveryType=="" { deliveryType="pickup" }
+	if deliveryType!="pickup" && deliveryType!="delivery" { http.Error(w,"invalid delivery_type",400); return }
+	address,_:=body["delivery_address"].(string)
+	if deliveryType=="delivery" && strings.TrimSpace(address)=="" { http.Error(w,"delivery_address required",400); return }
 	rawItems,ok:=body["items"].([]any)
 	if !ok || len(rawItems)==0 {
 		pid,_:=body["product_id"].(string)
@@ -97,7 +105,7 @@ func (s *Server) order(w http.ResponseWriter, r *http.Request) {
 	if len(rawItems)>50 { http.Error(w,"too many order lines",400); return }
 	id:="o-"+strconv.FormatInt(time.Now().UnixNano(),36)
 	order:=map[string]any{"id":id,"code":id,"status":"requested","thread":thread,"created_at":time.Now().UTC().Format(time.RFC3339),"ts":time.Now().UTC().Format(time.RFC3339)}
-	for _,key:=range []string{"client_name","client_phone","note","delivery_type","delivery_address","delivery_note","preferred_time"} { if v,exists:=body[key]; exists { order[key]=v } }
+	for _,key:=range []string{"client_name","client_phone","note","delivery_address","delivery_note","preferred_time"} { if v,exists:=body[key]; exists { order[key]=v } }; order["delivery_type"]=deliveryType
 	err:=s.Store.WithLock(func() error {
 		lines:=make([]map[string]any,0,len(rawItems)); total:=float64(0); currency:=""
 		for _,raw:=range rawItems {
