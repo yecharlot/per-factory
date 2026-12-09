@@ -220,43 +220,30 @@ func (s *Server) interest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
-	thread := r.Header.Get("X-LaTati-Thread")
-	if thread == "" {
-		thread = r.URL.Query().Get("thread")
-	}
-	if r.Method == http.MethodGet {
+	thread:=r.Header.Get("X-LaTati-Thread"); if thread=="" { thread=r.URL.Query().Get("thread") }
+	if thread=="" || len(thread)>128 { http.Error(w,"valid thread required",400); return }
+	if r.Method==http.MethodGet {
 		var msgs []map[string]any
-		_ = s.Store.WithLock(func() error {
-			msgs = s.Store.Chats[thread]
-			return nil
-		})
-		if msgs == nil {
-			msgs = []map[string]any{}
-		}
-		writeJSON(w, map[string]any{"ok": true, "messages": msgs, "items": msgs})
-		return
+		_ = s.Store.WithLock(func() error { msgs=s.Store.Chats[thread]; return nil })
+		if msgs==nil { msgs=[]map[string]any{} }
+		writeJSON(w,map[string]any{"ok":true,"messages":msgs,"items":msgs}); return
 	}
-	if r.Method == http.MethodPost {
+	if r.Method==http.MethodPost {
 		var body map[string]any
-		_ = json.NewDecoder(r.Body).Decode(&body)
-		msg := map[string]any{
-			"id": "m-" + strconv.FormatInt(time.Now().UnixNano(), 36),
-			"ts": time.Now().UTC().Format(time.RFC3339),
-			"text": body["text"], "from": body["from"],
-		}
-		if err := s.Store.WithLock(func() error {
-			s.Store.Chats[thread] = append(s.Store.Chats[thread], msg)
-			return s.Store.Save()
-		}); err != nil {
-			http.Error(w, "could not persist message", http.StatusInternalServerError)
-			return
-		}
-		writeJSON(w, map[string]any{"ok": true, "message": msg})
-		return
+		if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,16<<10)).Decode(&body); err!=nil { http.Error(w,"bad json",400); return }
+		text,_:=body["text"].(string); text=strings.TrimSpace(text)
+		if text=="" || len(text)>2000 { http.Error(w,"message must contain 1-2000 characters",400); return }
+		manager:=validManagerToken(strings.TrimSpace(r.Header.Get("X-LaTati-Token"))) || validAdminToken(r)
+		from:="client"
+		if manager { from="gestor" } else if requested,_:=body["from"].(string); requested=="gestor" { http.Error(w,"unauthenticated",http.StatusUnauthorized); return }
+		msg:=map[string]any{"id":"m-"+strconv.FormatInt(time.Now().UnixNano(),36),"ts":time.Now().UTC().Format(time.RFC3339),"text":text,"from":from}
+		if name,ok:=body["client_name"].(string); ok && from=="client" { msg["client_name"]=name }
+		if phone,ok:=body["client_phone"].(string); ok && from=="client" { msg["client_phone"]=phone }
+		if err:=s.Store.WithLock(func() error { s.Store.Chats[thread]=append(s.Store.Chats[thread],msg); return s.Store.Save() }); err!=nil { http.Error(w,"could not persist message",500); return }
+		writeJSON(w,map[string]any{"ok":true,"message":msg}); return
 	}
-	http.Error(w, "method", 405)
+	http.Error(w,"method",405)
 }
-
 func (s *Server) adminProduct(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "POST", 405)
