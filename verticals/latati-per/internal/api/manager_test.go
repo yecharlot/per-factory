@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"mime/multipart"
 	"testing"
 
 	"github.com/yecharlot/per-app-latati/internal/persist"
@@ -97,4 +98,24 @@ func TestGlobalOrderAdministrationRequiresManagerSession(t *testing.T) {
 	if list.Code!=http.StatusOK { t.Fatalf("manager global order list status=%d",list.Code) }
 	customer:=requestJSON(t,h,http.MethodGet,"/api/latati/orders?thread=customer-1","","")
 	if customer.Code!=http.StatusOK { t.Fatalf("customer thread order lookup status=%d",customer.Code) }
+}
+
+func TestManagerPhotoUploadIsPersistedAndServedWithDetectedType(t *testing.T) {
+	_,h:=managerTestServer(t); token:=loginManager(t,h)
+	created:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/products",`{"id":"p-photo","title":"Foto","price":1}`,token)
+	if created.Code!=http.StatusOK { t.Fatalf("product create status=%d",created.Code) }
+	var body bytes.Buffer; writer:=multipart.NewWriter(&body)
+	part,err:=writer.CreateFormFile("photo","test.jpg"); if err!=nil { t.Fatal(err) }
+	imageBytes:=[]byte{0xff,0xd8,0xff,0xe0,0x00,0x10,'J','F','I','F',0x00}
+	if _,err:=part.Write(imageBytes); err!=nil { t.Fatal(err) }
+	if err:=writer.Close(); err!=nil { t.Fatal(err) }
+	req:=httptest.NewRequest(http.MethodPost,"/api/latati/gestor/products/p-photo/photo",&body)
+	req.Header.Set("Content-Type",writer.FormDataContentType()); req.Header.Set("X-LaTati-Token",token)
+	res:=httptest.NewRecorder(); h.ServeHTTP(res,req)
+	if res.Code!=http.StatusOK { t.Fatalf("photo upload status=%d body=%s",res.Code,res.Body.String()) }
+	get:=httptest.NewRequest(http.MethodGet,"/api/latati/photo/p-photo",nil)
+	getRes:=httptest.NewRecorder(); h.ServeHTTP(getRes,get)
+	if getRes.Code!=http.StatusOK { t.Fatalf("photo read status=%d body=%s",getRes.Code,getRes.Body.String()) }
+	if getRes.Header().Get("Content-Type")!="image/jpeg" { t.Fatalf("photo content type=%q",getRes.Header().Get("Content-Type")) }
+	if !bytes.Equal(getRes.Body.Bytes(),imageBytes) { t.Fatal("served photo bytes differ from uploaded bytes") }
 }
