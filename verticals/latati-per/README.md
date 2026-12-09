@@ -67,7 +67,7 @@ Si `PER_STORE_DIR` no está definido, el comando usa la misma ruta por defecto q
 1. Crea un directorio de staging junto al destino.
 2. Llama a `IPFSStore.RestoreBackup` y verifica el archivo, los CID, la historia y el outbox.
 3. Recupera el RootCID `root:latati:shop:default` y valida el agregado de tienda.
-4. Sustituye el directorio de destino mediante renombrado atómico.
+4. Reemplaza el directorio de destino mediante dos renombrados en el mismo filesystem; si falla la instalación, intenta devolver el almacén anterior a su ruta original.
 5. Conserva el almacén anterior como `<PER_STORE_DIR>.pre-restore-<timestamp>` para rollback manual.
 
 El staging debe estar en el mismo filesystem que el destino (el comando lo crea en su directorio padre). No ejecutes la restauración mientras el servidor u otro proceso mantenga abierto el almacén Pebble. No borres el directorio `.pre-restore-*` hasta verificar la tienda restaurada y conservar una copia de seguridad independiente.
