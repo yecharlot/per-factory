@@ -91,7 +91,7 @@ func TestGlobalOrderAdministrationRequiresManagerSession(t *testing.T) {
 	listUnauth:=requestJSON(t,h,http.MethodGet,"/api/latati/orders","","")
 	if listUnauth.Code!=http.StatusUnauthorized { t.Fatalf("unauthenticated global order list status=%d",listUnauth.Code) }
 	token:=loginManager(t,h)
-	updated:=requestJSON(t,h,http.MethodPost,"/api/latati/order/o-1",`{"status":"confirmed"}`,token)
+	updated:=requestJSON(t,h,http.MethodPost,"/api/latati/order/o-1/status",`{"status":"confirm"}`,token)
 	if updated.Code!=http.StatusOK { t.Fatalf("manager order update status=%d body=%s",updated.Code,updated.Body.String()) }
 	list:=requestJSON(t,h,http.MethodGet,"/api/latati/orders","",token)
 	if list.Code!=http.StatusOK { t.Fatalf("manager global order list status=%d",list.Code) }
