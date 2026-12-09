@@ -1,0 +1,65 @@
+app:
+  name: vero-identity
+  kind: fullstack
+  module: github.com/yecharlot/per-app-vero-identity
+  description: Identidad comercial portable URL + catalogo (Vero) bajo PER
+
+auth:
+  mode: dev-token
+  roles:
+    owner:
+      - profile.write
+      - profile.read
+      - catalog.write
+      - catalog.read
+    visitor:
+      - profile.read
+      - catalog.read
+    admin:
+      - "*"
+
+entities:
+  - name: Profile
+    package: profile
+    memory: [display_name, phone, bio, status, qr_note]
+    capabilities: [profile.write, profile.read]
+    transitions:
+      - name: Publish
+        capability: profile.write
+        to: public
+      - name: Update
+        capability: profile.write
+        from: [public]
+        to: public
+      - name: Archive
+        capability: profile.write
+        from: [public]
+        to: archived
+    invariants:
+      - legal_status_edge
+  - name: CatalogItem
+    package: catalog
+    memory: [title, price, currency, status, photo_url]
+    capabilities: [catalog.write, catalog.read]
+    transitions:
+      - name: List
+        capability: catalog.write
+        to: listed
+      - name: Hide
+        capability: catalog.write
+        from: [listed]
+        to: hidden
+    invariants:
+      - amount_positive
+
+frontend:
+  theme: violet
+  template: catalog
+  pages:
+    - type: landing
+      title: Vero
+      tagline: Identidad comercial con catálogo y reglas PER
+    - type: dashboard
+      title: Tu perfil
+    - type: entity_console
+      entity: CatalogItem

@@ -33,7 +33,8 @@ type Spec struct {
 		CannotCommit bool     `yaml:"cannot_commit"`
 	} `yaml:"ai_modules"`
 	Frontend struct {
-		Theme string `yaml:"theme"`
+		Theme    string `yaml:"theme"`
+		Template string `yaml:"template"`
 		Pages []struct {
 			Type    string `yaml:"type"`
 			Title   string `yaml:"title"`
@@ -582,152 +583,7 @@ func main() {
 `, imports.String(), news.String(), reads.String(), txs.String()))
 }
 
-func emitFrontend(dest string, spec *Spec) {
-	theme := spec.Frontend.Theme
-	if theme == "" {
-		theme = "slate"
-	}
-	bg, ac := "#0f172a", "#38bdf8"
-	switch theme {
-	case "indigo":
-		bg, ac = "#1e1b4b", "#818cf8"
-	case "violet":
-		bg, ac = "#2e1065", "#c084fc"
-	}
-	var sections strings.Builder
-	entityPkg := "entity"
-	if len(spec.Entities) > 0 {
-		entityPkg = spec.Entities[0].Package
-		if entityPkg == "" {
-			entityPkg = snake(spec.Entities[0].Name)
-		}
-	}
-	pages := spec.Frontend.Pages
-	if len(pages) == 0 {
-		pages = []struct {
-			Type    string `yaml:"type"`
-			Title   string `yaml:"title"`
-			Tagline string `yaml:"tagline"`
-			CTA     string `yaml:"cta"`
-			Entity  string `yaml:"entity"`
-		}{{Type: "landing", Title: spec.App.Name}}
-	}
-	for _, p := range pages {
-		switch p.Type {
-		case "landing":
-			cta := p.CTA
-			if cta == "" {
-				cta = "Abrir consola"
-			}
-			sections.WriteString(fmt.Sprintf(`<section class="hero">
-  <h1>%s</h1>
-  <p class="tag">%s</p>
-  <a class="cta" href="#console">%s</a>
-</section>
-`, esc(p.Title), esc(p.Tagline), esc(cta)))
-		case "pricing":
-			sections.WriteString(`<section class="card-grid" id="pricing">
-  <article class="card"><h3>Starter</h3><p>Dominio + API</p></article>
-  <article class="card"><h3>Pro</h3><p>Fullstack + roles</p></article>
-  <article class="card"><h3>Factory</h3><p>IA proponente opcional</p></article>
-</section>
-`)
-		case "dashboard":
-			title := p.Title
-			if title == "" {
-				title = "Dashboard"
-			}
-			sections.WriteString(fmt.Sprintf(`<section class="panel" id="dashboard">
-  <h2>%s</h2>
-  <p>Mutaciones como propuestas con <code>expected_version</code>.</p>
-</section>
-`, esc(title)))
-		case "entity_console":
-			var opts strings.Builder
-			for _, ent := range spec.Entities {
-				for _, tr := range ent.Transitions {
-					opts.WriteString(fmt.Sprintf(`<option value="%s">%s</option>`, strings.ToLower(tr.Name), tr.Name))
-				}
-			}
-			sections.WriteString(fmt.Sprintf(`<section class="panel" id="console">
-  <h2>Consola</h2>
-  <label>API base</label>
-  <input id="apiBase" value="" placeholder="https://tu-api.onrender.com" />
-  <label>Entity id</label>
-  <input id="entId" value="sku-1" />
-  <label>Actor (Bearer)</label>
-  <input id="actor" value="clerk" />
-  <button type="button" onclick="loadSnap()">GET snapshot</button>
-  <pre id="snap">{}</pre>
-  <label>Transición</label>
-  <select id="tx">%s</select>
-  <label>Payload JSON</label>
-  <textarea id="payload">{"quantity":"2"}</textarea>
-  <button type="button" onclick="propose()">POST proponer</button>
-  <pre id="out"></pre>
-</section>
-`, opts.String()))
-		}
-	}
-	html := fmt.Sprintf(`<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>%s</title>
-<style>
-:root { --bg:%s; --ac:%s; --card:#1e293b; --tx:#f8fafc; --mu:#94a3b8; }
-* { box-sizing:border-box; }
-body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--tx); }
-.hero { padding:72px 20px; text-align:center; }
-.hero h1 { font-size:clamp(28px,5vw,48px); margin:0 0 12px; }
-.tag { color:var(--mu); max-width:560px; margin:0 auto 20px; }
-.cta { display:inline-block; background:var(--ac); color:#0f172a; padding:12px 18px; border-radius:10px; font-weight:800; text-decoration:none; }
-.panel, .card-grid { max-width:800px; margin:0 auto; padding:24px 16px 48px; }
-.card-grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
-.card { background:var(--card); padding:16px; border-radius:12px; border:1px solid #334155; }
-label { display:block; font-size:12px; color:var(--mu); margin:10px 0 4px; }
-input, select, textarea, button { width:100%%; padding:10px; border-radius:8px; border:1px solid #334155; background:#0b1120; color:var(--tx); }
-button { background:var(--ac); color:#0f172a; font-weight:800; border:none; cursor:pointer; margin-top:10px; }
-pre { background:#0b1120; padding:12px; border-radius:8px; overflow:auto; font-size:12px; }
-</style>
-</head>
-<body>
-%s
-<script>
-const entity = %q;
-const base = () => (document.getElementById('apiBase')?.value || location.origin).replace(/\/$/, '');
-async function loadSnap() {
-  const id = document.getElementById('entId').value;
-  const r = await fetch(base() + '/api/' + entity + '/' + id);
-  document.getElementById('snap').textContent = await r.text();
-  try { window.__ver = JSON.parse(document.getElementById('snap').textContent).version || 0; } catch {}
-}
-async function propose() {
-  const id = document.getElementById('entId').value;
-  const tx = document.getElementById('tx').value;
-  const actor = document.getElementById('actor').value;
-  let payload = {};
-  try { payload = JSON.parse(document.getElementById('payload').value || '{}'); } catch(e) {
-    document.getElementById('out').textContent = 'payload JSON inválido'; return;
-  }
-  const r = await fetch(base() + '/api/' + entity + '/' + id + '/' + tx, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + actor },
-    body: JSON.stringify({ expected_version: window.__ver || 0, payload }),
-  });
-  document.getElementById('out').textContent = r.status + ' ' + await r.text();
-  if (r.ok) loadSnap();
-}
-</script>
-</body>
-</html>
-`, esc(spec.App.Name), bg, ac, sections.String(), entityPkg)
-	write(filepath.Join(dest, "web/index.html"), html)
-	if _, err := os.Stat(filepath.Join(dest, "README.md")); err != nil {
-		write(filepath.Join(dest, "README.md"), "# "+spec.App.Name+"\n\nFrontend generado por PER Factory.\n")
-	}
-}
+func emitFrontend(dest string, spec *Spec) { emitFrontendRich(dest, spec) }
 
 func goStrings(ss []string) string {
 	parts := make([]string, len(ss))

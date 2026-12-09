@@ -22,9 +22,9 @@ type errString string
 func (e errString) Error() string { return string(e) }
 
 var RoleCapabilities = map[string][]string{
-		"admin": {"order.create", "order.assign", "order.confirm_delivery", "order.cancel", "order.read"},
 		"operator": {"order.create", "order.assign", "order.read"},
 		"field_agent": {"order.confirm_delivery", "order.read"},
+		"admin": {"order.create", "order.assign", "order.confirm_delivery", "order.cancel", "order.read"},
 }
 
 func ActorFromRequest(r *http.Request) (string, error) {

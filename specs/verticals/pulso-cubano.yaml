@@ -1,0 +1,46 @@
+app:
+  name: pulso-cubano
+  kind: fullstack
+  module: github.com/yecharlot/per-app-pulso-cubano
+  description: Inteligencia de mercado / señales (Pulso Cubano) bajo PER
+
+auth:
+  mode: dev-token
+  roles:
+    analyst:
+      - signal.write
+      - signal.read
+    reader:
+      - signal.read
+    admin:
+      - "*"
+
+entities:
+  - name: Signal
+    package: signal
+    memory: [topic, value, unit, status, source_note]
+    capabilities: [signal.write, signal.read]
+    transitions:
+      - name: Record
+        capability: signal.write
+        to: active
+      - name: Confirm
+        capability: signal.write
+        from: [active]
+        to: confirmed
+      - name: Archive
+        capability: signal.write
+        from: [active, confirmed]
+        to: archived
+    invariants:
+      - legal_status_edge
+
+frontend:
+  theme: indigo
+  template: dashboard
+  pages:
+    - type: landing
+      title: Pulso Cubano
+      tagline: Señales de mercado con evidencia de transición
+    - type: entity_console
+      entity: Signal

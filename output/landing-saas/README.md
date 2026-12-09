@@ -1,3 +1,9 @@
 # landing-saas
 
-Frontend generado por PER Factory.
+UI plantilla **landing** generada por PER Factory.
+
+```bash
+go run ./cmd/server
+```
+
+Abre `/app/`.

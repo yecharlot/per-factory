@@ -20,12 +20,16 @@ func main() {
 	}
 	static := filepath.Join(root, "studio", "static")
 	presets := map[string]string{
-		"inventario.yaml":     filepath.Join(root, "specs", "inventario.yaml"),
-		"landing-saas.yaml":   filepath.Join(root, "specs", "landing-saas.yaml"),
-		"valesplus.yaml":      filepath.Join(root, "specs", "verticals", "valesplus.yaml"),
-		"latati-catalog.yaml": filepath.Join(root, "specs", "verticals", "latati-catalog.yaml"),
-		"nexo-home.yaml":      filepath.Join(root, "specs", "verticals", "nexo-home.yaml"),
-		"pagos-campo.yaml":    filepath.Join(root, "specs", "pagos-campo.yaml"),
+		"inventario.yaml":       filepath.Join(root, "specs", "inventario.yaml"),
+		"landing-saas.yaml":     filepath.Join(root, "specs", "landing-saas.yaml"),
+		"valesplus.yaml":        filepath.Join(root, "specs", "verticals", "valesplus.yaml"),
+		"latati-catalog.yaml":   filepath.Join(root, "specs", "verticals", "latati-catalog.yaml"),
+		"nexo-home.yaml":        filepath.Join(root, "specs", "verticals", "nexo-home.yaml"),
+		"pagos-campo.yaml":      filepath.Join(root, "specs", "pagos-campo.yaml"),
+		"ventasplus.yaml":       filepath.Join(root, "specs", "verticals", "ventasplus.yaml"),
+		"vero-identity.yaml":    filepath.Join(root, "specs", "verticals", "vero-identity.yaml"),
+		"wallet-light.yaml":     filepath.Join(root, "specs", "verticals", "wallet-light.yaml"),
+		"pulso-cubano.yaml":     filepath.Join(root, "specs", "verticals", "pulso-cubano.yaml"),
 	}
 
 	mux := http.NewServeMux()

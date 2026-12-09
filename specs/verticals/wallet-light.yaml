@@ -1,0 +1,51 @@
+app:
+  name: wallet-light
+  kind: fullstack
+  module: github.com/yecharlot/per-app-wallet-light
+  description: Billetera interna ligera (AlsetWallet spirit) bajo PER
+
+auth:
+  mode: dev-token
+  roles:
+    holder:
+      - wallet.read
+      - wallet.transfer
+    cashier:
+      - wallet.read
+      - wallet.credit
+      - wallet.debit
+    admin:
+      - "*"
+
+entities:
+  - name: Account
+    package: account
+    memory: [owner, balance, currency, status]
+    capabilities: [wallet.read, wallet.credit, wallet.debit, wallet.transfer]
+    transitions:
+      - name: Open
+        capability: wallet.credit
+        to: open
+      - name: Credit
+        capability: wallet.credit
+        delta: positive
+      - name: Debit
+        capability: wallet.debit
+        delta: negative
+      - name: Freeze
+        capability: wallet.debit
+        from: [open]
+        to: frozen
+    invariants:
+      - quantity_non_negative
+      - legal_status_edge
+
+frontend:
+  theme: slate
+  template: dashboard
+  pages:
+    - type: landing
+      title: Wallet Light
+      tagline: Saldos con versión e invariantes (no CRUD libre)
+    - type: entity_console
+      entity: Account
