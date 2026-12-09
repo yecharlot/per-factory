@@ -95,6 +95,9 @@ pre{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:1
 </div>
 
 <script>
+const REAL_VERTICALS = [
+  {id:'latati-per', name:'La Tati (app real)', desc:'UI original + API/stock/pedidos PER', path:'verticals/latati-per', run:'cd verticals/latati-per && go run ./cmd/server'},
+];
 const VERTICALS = [
   {id:'inventario.yaml', name:'Inventario WMS', desc:'stock · receive/dispatch · persistente', file:'/presets/inventario.yaml'},
   {id:'valesplus.yaml', name:'ValesPlus', desc:'vales gestor/negocio completos', file:'/presets/valesplus.yaml'},
@@ -122,7 +125,15 @@ function showTab(id){
 }
 
 function renderTplList(){
-  document.getElementById('tplList').innerHTML = VERTICALS.map(v => `
+  const real = REAL_VERTICALS.map(v => `
+    <div class="tpl" style="border-color:#34d399">
+      <strong>★ ${v.name}</strong>
+      <span>${v.desc}</span>
+      <div class="actions">
+        <button type="button" class="ok" onclick="log('Vertical real listo en repo:\n'+v.run+'\nAbre http://localhost:8080/')">Cómo correr</button>
+      </div>
+    </div>`).join('');
+  document.getElementById('tplList').innerHTML = real + '<h2 style="margin:16px 0 8px">Plantillas dominio (generador)</h2>' + VERTICALS.map(v => `
     <div class="tpl" data-id="${v.id}" id="tpl-${v.id}">
       <strong>${v.name}</strong>
       <span>${v.desc}</span>

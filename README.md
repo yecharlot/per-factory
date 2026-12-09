@@ -136,3 +136,20 @@ Desde el Studio puedes:
 3. Abrir la **URL de producción** y `/app/`
 
 Importante: el código de `output/<app>` debe estar en `main` de GitHub para que Render construya.
+
+## Verticales reales (UI original + lógica PER)
+
+No son la consola genérica del generador. Viven en `verticals/`:
+
+| Vertical | Ruta | Estado |
+|----------|------|--------|
+| **La Tati** | `verticals/latati-per` | UI original Latati + API `/api/latati/*` + stock/pedidos/chat persistentes |
+
+```bash
+cd verticals/latati-per
+go run ./cmd/server
+# http://localhost:8080/
+```
+
+Los presets del generador (`output/*`) siguen siendo plantillas de dominio PER para prototipar.
+Los **clones reales** se van incorporando uno a uno en `verticals/`.
