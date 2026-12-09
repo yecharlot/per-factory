@@ -25,7 +25,7 @@ func TestOrderAndStockReservationPersistAsOnePERCommit(t *testing.T) {
 	}
 
 	handler := (&Server{Store: store}).Handler()
-	body := []byte(`{"product_id":"p-1","qty":2,"customer":"test"}`)
+	body := []byte(`{"product_id":"p-1","qty":2,"customer":"test","thread":"thread-1"}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/latati/order", bytes.NewReader(body))
 	res := httptest.NewRecorder()
 	handler.ServeHTTP(res, req)
@@ -79,7 +79,7 @@ func TestOrderRejectsInsufficientStockWithoutMutation(t *testing.T) {
 	beforeOrders := len(store.Orders)
 	handler := (&Server{Store: store}).Handler()
 	req := httptest.NewRequest(http.MethodPost, "/api/latati/order",
-		bytes.NewBufferString(`{"product_id":"p-1","qty":2}`))
+		bytes.NewBufferString(`{"product_id":"p-1","qty":2,"thread":"thread-1"}`))
 	res := httptest.NewRecorder()
 	handler.ServeHTTP(res, req)
 	if res.Code != http.StatusBadRequest {
