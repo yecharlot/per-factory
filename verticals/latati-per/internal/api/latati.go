@@ -57,7 +57,7 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
 			if st, _ := p["status"].(string); st == "archived" {
 				continue
 			}
-			list = append(list, p)
+			list = append(list, cloneMap(p))
 		}
 		return nil
 	})
@@ -72,7 +72,7 @@ func (s *Server) product(w http.ResponseWriter, r *http.Request) {
 	id = strings.Trim(id, "/")
 	var p map[string]any
 	_ = s.Store.WithLock(func() error {
-		p = s.Store.Products[id]
+		p = cloneMap(s.Store.Products[id])
 		return nil
 	})
 	if p == nil {
@@ -132,6 +132,7 @@ func (s *Server) order(w http.ResponseWriter, r *http.Request) {
 		return s.Store.Save()
 	})
 	if err!=nil { http.Error(w,err.Error(),400); return }
+	order=cloneMap(order)
 	writeJSON(w,map[string]any{"ok":true,"order":order})
 }
 func (s *Server) orderByID(w http.ResponseWriter, r *http.Request) {
@@ -194,7 +195,7 @@ func (s *Server) orders(w http.ResponseWriter, r *http.Request) {
 		for _,o:=range s.Store.Orders {
 			if o["hidden"]==true { continue }
 			if thread!="" { if t,_:=o["thread"].(string); t!=thread { continue } }
-			list=append(list,o)
+			list=append(list,cloneMap(o))
 		}
 		return nil
 	})
@@ -224,7 +225,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 	if thread=="" || len(thread)>128 { http.Error(w,"valid thread required",400); return }
 	if r.Method==http.MethodGet {
 		var msgs []map[string]any
-		_ = s.Store.WithLock(func() error { msgs=s.Store.Chats[thread]; return nil })
+		_ = s.Store.WithLock(func() error { msgs=make([]map[string]any,0,len(s.Store.Chats[thread])); for _,m:=range s.Store.Chats[thread] { msgs=append(msgs,cloneMap(m)) }; return nil })
 		if msgs==nil { msgs=[]map[string]any{} }
 		writeJSON(w,map[string]any{"ok":true,"messages":msgs,"items":msgs}); return
 	}
