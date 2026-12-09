@@ -3,6 +3,7 @@ package api
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"strconv"
@@ -133,18 +134,27 @@ func (s *Server) orderByID(w http.ResponseWriter, r *http.Request) {
 	if r.Method==http.MethodGet && action=="" {
 		var o map[string]any
 		_ = s.Store.WithLock(func() error { o=s.Store.Orders[id]; return nil })
-		if o==nil { http.NotFound(w,r); return }
+		if o==nil || o["hidden"]==true { http.NotFound(w,r); return }
+		thread:=r.URL.Query().Get("thread")
+		if thread=="" || thread!=fmt.Sprint(o["thread"]) { if !s.requireManager(w,r) { return } }
 		writeJSON(w,map[string]any{"ok":true,"order":o}); return
 	}
 	if r.Method!=http.MethodPost && r.Method!=http.MethodPatch { http.Error(w,"method",405); return }
-	if !s.requireManager(w,r) { return }
 	var body map[string]any
 	if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,16<<10)).Decode(&body); err!=nil { http.Error(w,"bad json",400); return }
+	manager:=validManagerToken(strings.TrimSpace(r.Header.Get("X-LaTati-Token"))) || validAdminToken(r)
+	if !manager {
+		target,_:=body["status"].(string); thread:=r.Header.Get("X-LaTati-Thread"); if thread=="" { thread,_=body["thread"].(string) }
+		allowed:=false
+		_ = s.Store.WithLock(func() error { o:=s.Store.Orders[id]; allowed=action=="status" && target=="cancelled" && o!=nil && o["hidden"]!=true && o["status"]=="requested" && thread!="" && thread==fmt.Sprint(o["thread"]); return nil })
+		if !allowed { http.Error(w,"unauthenticated",http.StatusUnauthorized); return }
+	}
+	var updated map[string]any
 	err:=s.Store.WithLock(func() error {
-		o:=s.Store.Orders[id]; if o==nil { return errString("not found") }
+		o:=s.Store.Orders[id]; if o==nil || o["hidden"]==true { return errString("not found") }
 		switch action {
 		case "delete":
-			o["hidden"]=true
+			if !manager { return errString("unauthenticated") }; o["hidden"]=true
 		case "", "status":
 			target,ok:=body["status"].(string); if !ok { return errString("status required") }
 			if target=="confirm" { target="pending" }
@@ -161,11 +171,11 @@ func (s *Server) orderByID(w http.ResponseWriter, r *http.Request) {
 			if reason,ok:=body["reason"].(string); ok && target=="cancelled" { o["cancel_reason"]=reason }
 		default: return errString("unknown order action")
 		}
-		s.Store.Orders[id]=o; s.Store.VerO[id]++
+		s.Store.Orders[id]=o; s.Store.VerO[id]++; updated=cloneMap(o)
 		return s.Store.Save()
 	})
-	if err!=nil { code:=400; if err.Error()=="not found" { code=404 }; http.Error(w,err.Error(),code); return }
-	writeJSON(w,map[string]any{"ok":true})
+	if err!=nil { code:=400; if err.Error()=="not found" { code=404 }; if err.Error()=="unauthenticated" { code=401 }; http.Error(w,err.Error(),code); return }
+	writeJSON(w,map[string]any{"ok":true,"order":updated})
 }
 func (s *Server) orders(w http.ResponseWriter, r *http.Request) {
 	if r.Method!=http.MethodGet { http.Error(w,"GET only",405); return }
