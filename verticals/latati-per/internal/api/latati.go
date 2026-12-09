@@ -117,6 +117,9 @@ func (s *Server) order(w http.ResponseWriter, r *http.Request) {
 			p:=s.Store.Products[pid]; if p==nil { return errString("product not found: "+pid) }
 			status,_:=p["status"].(string)
 			if status=="archived" || p["sold_out"]==true || p["sold"]==true { return errString("product unavailable: "+pid) }
+			mode,_:=p["delivery_mode"].(string)
+			if mode=="delivery" && deliveryType!="delivery" { return errString("product requires delivery: "+pid) }
+			if mode=="pickup" && deliveryType!="pickup" { return errString("product requires pickup: "+pid) }
 			price:=asFloat(p["price"]); if p["price_pending"]==true || price<=0 { return errString("product price unavailable: "+pid) }
 			cur,_:=p["currency"].(string); if cur=="" { cur="CUP" }
 			if currency!="" && currency!=cur { return errString("mixed currencies are not supported in one order") }; currency=cur
@@ -211,6 +214,9 @@ func (s *Server) interest(w http.ResponseWriter, r *http.Request) {
 	if productID=="" || thread=="" { http.Error(w,"product_id and thread required",400); return }
 	duplicate:=false
 	err:=s.Store.WithLock(func() error {
+		product:=s.Store.Products[productID]
+		if product==nil || product["status"]=="archived" { return errString("product not found") }
+		if asFloat(product["price"])>0 && product["price_pending"]!=true { return errString("product is already available to order") }
 		for _,item:=range s.Store.Interests { if item["product_id"]==productID && item["thread"]==thread { duplicate=true; return nil } }
 		item:=map[string]any{"id":"i-"+strconv.FormatInt(time.Now().UnixNano(),36),"product_id":productID,"thread":thread,"client_name":body["client_name"],"client_phone":body["client_phone"],"created_at":time.Now().UTC().Format(time.RFC3339),"seen":false}
 		s.Store.Interests=append(s.Store.Interests,item)
