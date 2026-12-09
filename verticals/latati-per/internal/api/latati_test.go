@@ -209,3 +209,12 @@ func TestCustomerCanCancelOnlyOwnRequestedOrder(t *testing.T) {
 	if !cancelled.OK || cancelled.Order["status"]!="cancelled" { t.Fatalf("missing updated order response: %s",cancelRes.Body.String()) }
 	if store.Products["p-1"]["stock"]!=float64(2) { t.Fatalf("stock after cancellation=%v, want 2",store.Products["p-1"]["stock"]) }
 }
+
+func TestCORSRejectsDisallowedActualRequestsNotOnlyPreflight(t *testing.T) {
+	t.Setenv("LATATI_ALLOWED_ORIGINS","https://shop.example")
+	handler:=withCORS(http.HandlerFunc(func(w http.ResponseWriter,_ *http.Request){ w.WriteHeader(http.StatusOK) }))
+	req:=httptest.NewRequest(http.MethodPost,"/api/latati/interest",bytes.NewBufferString(`{}`))
+	req.Header.Set("Origin","https://attacker.example")
+	res:=httptest.NewRecorder(); handler.ServeHTTP(res,req)
+	if res.Code!=http.StatusForbidden { t.Fatalf("disallowed actual request status=%d, want 403",res.Code) }
+}
