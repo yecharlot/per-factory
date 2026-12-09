@@ -1,6 +1,6 @@
 # La Tati · vertical en migración a PrismaTec-PER
 
-La UI de referencia se conserva desde los repositorios públicos `yecharlot/Latati` y `yecharlot/Gestion-Latati`. El módulo Go de este vertical ahora depende directamente de PrismaTec-PER y persiste el agregado de tienda mediante `IPFSStore`, `RecoverEntity` y `Entity.RequestTransition`.
+Las dos interfaces se conservan desde los repositorios públicos `yecharlot/Latati` y `yecharlot/Gestion-Latati`: tienda en `/` y gestión en `/gestion/`. Sus commits de origen y transformaciones están fijados en `sources/latati.lock.yaml`. El módulo Go de este vertical ahora depende directamente de PrismaTec-PER y persiste el agregado de tienda mediante `IPFSStore`, `RecoverEntity` y `Entity.RequestTransition`.
 
 ## Persistencia PER incorporada
 
