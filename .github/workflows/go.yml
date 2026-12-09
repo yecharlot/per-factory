@@ -55,7 +55,7 @@ jobs:
           count = 0
           for source in files:
               html = source.read_text(encoding="utf-8")
-              scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+              scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html, re.I)
               for index, script in enumerate(scripts):
                   target = out / f"{source.parent.name}-{index}.js"
                   target.write_text(script, encoding="utf-8")
