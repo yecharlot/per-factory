@@ -60,9 +60,13 @@ func (op replaceShopState) Apply(state *per.MutableState) error {
 // New opens the real PER content-addressed store and recovers the shop organism.
 // The shop is one aggregate so inventory reservation and order creation commit together.
 func New() (*Store, error) {
-	dir := os.Getenv("PER_DATA_DIR")
+	dir := os.Getenv("PER_STORE_DIR")
 	if dir == "" {
-		dir = filepath.Join("data", "per")
+		if legacyDir := os.Getenv("PER_DATA_DIR"); legacyDir != "" {
+			dir = filepath.Join(legacyDir, "per")
+		} else {
+			dir = filepath.Join("data", "per")
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(filepath.Clean(dir)), 0o750); err != nil {
 		return nil, fmt.Errorf("latati: create data parent: %w", err)
@@ -101,7 +105,7 @@ func New() (*Store, error) {
 		return nil, err
 	}
 	if entity.Snapshot().Version == 0 {
-		legacyPath := legacyJSONPath(dir)
+		legacyPath := legacyJSONPath()
 		if err := store.importLegacy(legacyPath); err != nil {
 			_ = runtime.Close()
 			return nil, err
@@ -110,13 +114,12 @@ func New() (*Store, error) {
 	return store, nil
 }
 
-func legacyJSONPath(perDataDir string) string {
+func legacyJSONPath() string {
 	if configured := os.Getenv("LATATI_LEGACY_JSON_PATH"); configured != "" {
 		return configured
 	}
-	candidate := filepath.Join(perDataDir, "latati-per.json")
-	if _, err := os.Stat(candidate); err == nil {
-		return candidate
+	if legacyDir := os.Getenv("PER_DATA_DIR"); legacyDir != "" {
+		return filepath.Join(legacyDir, "latati-per.json")
 	}
 	return filepath.Join("data", "latati-per.json")
 }
