@@ -11,6 +11,7 @@ La UI de referencia se conserva desde los repositorios públicos `yecharlot/Lata
 - Al reiniciar, el backend recupera estado e historial desde bloques CID respaldados por Pebble.
 - Ya no se crea un catálogo ficticio al iniciar una tienda vacía.
 - Si una transición falla, el adaptador restaura las estructuras en memoria al último snapshot confirmado.
+- CORS permite solo orígenes enumerados en `LATATI_ALLOWED_ORIGINS`; una lista vacía rechaza preflight cross-origin.
 - La administración exige `LATATI_ADMIN_TOKEN` configurado en el servidor y compara el token en tiempo constante. Un prefijo Bearer no basta.
 
 ## Ejecución local
@@ -21,6 +22,7 @@ Requiere Go 1.26+.
 cd verticals/latati-per
 export PER_DATA_DIR=/ruta/persistente/latati-per
 export LATATI_ADMIN_TOKEN='secreto-generado-fuera-del-repositorio'
+export LATATI_ALLOWED_ORIGINS='https://tu-tienda.example,https://tu-gestion.example'
 go mod download
 go test ./...
 go test -race ./...
