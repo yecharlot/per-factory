@@ -205,7 +205,11 @@ func (s *Server) requireManager(w http.ResponseWriter,r *http.Request) bool {
 func decodeBody(w http.ResponseWriter,r *http.Request,dst any,max int64) error {
 	return json.NewDecoder(http.MaxBytesReader(w,r.Body,max)).Decode(dst)
 }
-func cloneMap(src map[string]any) map[string]any { if src==nil{return nil}; dst:=make(map[string]any,len(src)); for k,v:=range src { dst[k]=v }; return dst }
+func cloneMap(src map[string]any) map[string]any {
+	if src==nil { return nil }
+	encoded,err:=json.Marshal(src); if err!=nil { dst:=make(map[string]any,len(src)); for k,v:=range src { dst[k]=v }; return dst }
+	var dst map[string]any; if err:=json.Unmarshal(encoded,&dst); err!=nil { return nil }; return dst
+}
 
 func (s *Server) managerProductRouter(w http.ResponseWriter,r *http.Request) {
 	if strings.HasSuffix(strings.TrimSuffix(r.URL.Path,"/"),"/photo") { s.managerPhoto(w,r); return }
