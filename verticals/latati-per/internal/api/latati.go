@@ -291,7 +291,7 @@ func allowedOrder(from, to string) bool {
 	if from==to { return true }
 	legal:=map[string][]string{
 		"requested":{"pending","cancelled"},
-		"pending":{"ready","cancelled"},
+		"pending":{"ready","delivered","cancelled"},
 		"ready":{"delivered","cancelled"},
 	}
 	for _,next:=range legal[from] { if next==to { return true } }
