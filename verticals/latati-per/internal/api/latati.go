@@ -29,6 +29,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/latati/orders", s.orders)
 	mux.HandleFunc("/api/latati/interest", s.interest)
 	mux.HandleFunc("/api/latati/chat", s.chat)
+	mux.HandleFunc("/api/latati/gestor/login", s.managerLogin)
+	mux.HandleFunc("/api/latati/gestor/products", s.managerProducts)
+	mux.HandleFunc("/api/latati/gestor/products/", s.managerProductRouter)
+	mux.HandleFunc("/api/latati/gestor/orders-seen", s.managerOrdersSeen)
+	mux.HandleFunc("/api/latati/gestor/interests", s.managerInterests)
+	mux.HandleFunc("/api/latati/threads", s.managerThreads)
+	mux.HandleFunc("/api/latati/gestor/chat-clear", s.managerChatClear)
+	mux.HandleFunc("/api/latati/profile", s.managerProfile)
+	mux.HandleFunc("/api/latati/gestor/profile", s.managerProfile)
+	mux.HandleFunc("/api/latati/gestor/reset", s.managerReset)
+	mux.HandleFunc("/api/latati/photo/", s.productPhoto)
+	mux.HandleFunc("/api/latati/events", s.events)
 	// Admin/manager product write (PER-style transitions)
 	mux.HandleFunc("/api/latati/admin/product", s.adminProduct)
 	// static app
@@ -206,13 +218,21 @@ func (s *Server) orders(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) interest(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "POST", 405)
-		return
-	}
+	if r.Method != http.MethodPost { http.Error(w, "POST", 405); return }
 	var body map[string]any
-	_ = json.NewDecoder(r.Body).Decode(&body)
-	writeJSON(w, map[string]any{"ok": true, "received": body})
+	if err := json.NewDecoder(http.MaxBytesReader(w,r.Body,16<<10)).Decode(&body); err != nil { http.Error(w,"bad json",400); return }
+	productID,_:=body["product_id"].(string); thread,_:=body["thread"].(string)
+	if thread=="" { thread=r.Header.Get("X-LaTati-Thread") }
+	if productID=="" || thread=="" { http.Error(w,"product_id and thread required",400); return }
+	duplicate:=false
+	err:=s.Store.WithLock(func() error {
+		for _,item:=range s.Store.Interests { if item["product_id"]==productID && item["thread"]==thread { duplicate=true; return nil } }
+		item:=map[string]any{"id":"i-"+strconv.FormatInt(time.Now().UnixNano(),36),"product_id":productID,"thread":thread,"client_name":body["client_name"],"client_phone":body["client_phone"],"created_at":time.Now().UTC().Format(time.RFC3339),"seen":false}
+		s.Store.Interests=append(s.Store.Interests,item)
+		return s.Store.Save()
+	})
+	if err!=nil { http.Error(w,"could not persist interest",500); return }
+	writeJSON(w,map[string]any{"ok":true,"duplicate":duplicate})
 }
 
 func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
@@ -378,6 +398,7 @@ func validAdminToken(r *http.Request) bool {
 			provided = strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer "))
 		}
 	}
+	if validManagerToken(provided) { return true }
 	if provided == "" || len(provided) != len(expected) {
 		return false
 	}
