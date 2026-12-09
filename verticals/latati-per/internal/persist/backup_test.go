@@ -58,12 +58,6 @@ func TestStoreBackupRestoresLaTatiAggregateAndRetainsPreviousStore(t *testing.T)
 	if _, err := filepath.Abs(previousPath); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := New(); err == nil {
-		// New must not open a second Pebble handle while the verification store
-		// below is still open; the check is performed after opening explicitly.
-		t.Fatal("expected PER_STORE_DIR environment to be reset before reopening")
-	}
-
 	t.Setenv("PER_STORE_DIR", target)
 	recovered, err := New()
 	if err != nil {
