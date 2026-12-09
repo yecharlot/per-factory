@@ -10,6 +10,7 @@ Las dos interfaces se conservan desde los repositorios públicos `yecharlot/Lata
 - Cada confirmación pasa por la ruta única `RequestTransition`; PER escribe el registro causal y el outbox atómicamente.
 - Al reiniciar, el backend recupera estado e historial desde bloques CID respaldados por Pebble.
 - Ya no se crea un catálogo ficticio al iniciar una tienda vacía.
+- Si existe el antiguo `latati-per.json` y el RootCID aún no tiene historial, se importa una sola vez a PER. El archivo original se conserva intacto. Se puede indicar otra ruta con `LATATI_LEGACY_JSON_PATH`.
 - Si una transición falla, el adaptador restaura las estructuras en memoria al último snapshot confirmado.
 - CORS permite solo orígenes enumerados en `LATATI_ALLOWED_ORIGINS`; una lista vacía rechaza preflight cross-origin.
 - La administración exige `LATATI_ADMIN_TOKEN` configurado en el servidor y compara el token en tiempo constante. Un prefijo Bearer no basta.
