@@ -184,3 +184,28 @@ func TestCartOrderCreatesPricedLinesAndCancellationRestoresTrackedStock(t *testi
 	if cancelRes.Code!=http.StatusOK { t.Fatalf("cancel status=%d body=%s",cancelRes.Code,cancelRes.Body.String()) }
 	if store.Products["p-a"]["stock"]!=float64(3) || store.Products["p-b"]["stock"]!=float64(2) { t.Fatal("cancellation did not release all reserved stock") }
 }
+
+func TestCustomerCanCancelOnlyOwnRequestedOrder(t *testing.T) {
+	t.Setenv("PER_STORE_DIR",t.TempDir()+"/shop")
+	store,err:=persist.New(); if err!=nil { t.Fatal(err) }; defer store.Close()
+	store.Products["p-1"]=map[string]any{"id":"p-1","title":"Cafe","price":float64(8),"stock":float64(2)}
+	if err:=store.Save(); err!=nil { t.Fatal(err) }
+	h:=(&Server{Store:store}).Handler()
+	create:=httptest.NewRequest(http.MethodPost,"/api/latati/order",bytes.NewBufferString(`{"thread":"customer-a","items":[{"product_id":"p-1","qty":1}]}`))
+	create.Header.Set("Content-Type","application/json"); create.Header.Set("X-LaTati-Thread","customer-a")
+	created:=httptest.NewRecorder(); h.ServeHTTP(created,create)
+	if created.Code!=http.StatusOK { t.Fatalf("create status=%d body=%s",created.Code,created.Body.String()) }
+	var payload struct{ Order map[string]any `json:"order"` }; if err:=json.Unmarshal(created.Body.Bytes(),&payload); err!=nil { t.Fatal(err) }
+	orderID,_:=payload.Order["id"].(string)
+	wrong:=httptest.NewRequest(http.MethodPost,"/api/latati/order/"+orderID+"/status",bytes.NewBufferString(`{"status":"cancelled","thread":"customer-b"}`))
+	wrong.Header.Set("Content-Type","application/json"); wrong.Header.Set("X-LaTati-Thread","customer-b")
+	wrongRes:=httptest.NewRecorder(); h.ServeHTTP(wrongRes,wrong)
+	if wrongRes.Code!=http.StatusUnauthorized { t.Fatalf("foreign thread cancellation status=%d",wrongRes.Code) }
+	cancel:=httptest.NewRequest(http.MethodPost,"/api/latati/order/"+orderID+"/status",bytes.NewBufferString(`{"status":"cancelled","thread":"customer-a"}`))
+	cancel.Header.Set("Content-Type","application/json"); cancel.Header.Set("X-LaTati-Thread","customer-a")
+	cancelRes:=httptest.NewRecorder(); h.ServeHTTP(cancelRes,cancel)
+	if cancelRes.Code!=http.StatusOK { t.Fatalf("customer cancellation status=%d body=%s",cancelRes.Code,cancelRes.Body.String()) }
+	var cancelled struct{ OK bool `json:"ok"`; Order map[string]any `json:"order"` }; _=json.Unmarshal(cancelRes.Body.Bytes(),&cancelled)
+	if !cancelled.OK || cancelled.Order["status"]!="cancelled" { t.Fatalf("missing updated order response: %s",cancelRes.Body.String()) }
+	if store.Products["p-1"]["stock"]!=float64(2) { t.Fatalf("stock after cancellation=%v, want 2",store.Products["p-1"]["stock"]) }
+}
