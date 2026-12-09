@@ -11,7 +11,7 @@ import (
 )
 
 func TestOrderAndStockReservationPersistAsOnePERCommit(t *testing.T) {
-	t.Setenv("PER_DATA_DIR", t.TempDir()+"/shop")
+	t.Setenv("PER_STORE_DIR", t.TempDir()+"/shop")
 	store, err := persist.New()
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestOrderAndStockReservationPersistAsOnePERCommit(t *testing.T) {
 }
 
 func TestOrderRejectsInsufficientStockWithoutMutation(t *testing.T) {
-	t.Setenv("PER_DATA_DIR", t.TempDir()+"/shop")
+	t.Setenv("PER_STORE_DIR", t.TempDir()+"/shop")
 	store, err := persist.New()
 	if err != nil {
 		t.Fatal(err)
@@ -95,7 +95,7 @@ func TestOrderRejectsInsufficientStockWithoutMutation(t *testing.T) {
 
 func TestAdminEndpointFailsClosedWithoutConfiguredSecret(t *testing.T) {
 	t.Setenv("LATATI_ADMIN_TOKEN", "")
-	t.Setenv("PER_DATA_DIR", t.TempDir()+"/shop")
+	t.Setenv("PER_STORE_DIR", t.TempDir()+"/shop")
 	store, err := persist.New()
 	if err != nil {
 		t.Fatal(err)
