@@ -158,6 +158,7 @@ func (s *Server) orderByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodPost || r.Method == http.MethodPatch {
+		if !s.requireManager(w, r) { return }
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		err := s.Store.WithLock(func() error {
@@ -199,6 +200,7 @@ func (s *Server) orderByID(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) orders(w http.ResponseWriter, r *http.Request) {
 	thread := r.URL.Query().Get("thread")
+	if thread == "" && !s.requireManager(w, r) { return }
 	var list []map[string]any
 	_ = s.Store.WithLock(func() error {
 		for _, o := range s.Store.Orders {
