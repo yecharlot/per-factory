@@ -240,12 +240,15 @@ func main() {
 			"autoDeploy": "yes",
 			"rootDir":    "output/" + name,
 			"serviceDetails": map[string]any{
-				"runtime":      "go",
-				"plan":         "free",
-				"region":       "oregon",
-				"buildCommand": "go build -o bin/server ./cmd/server",
-				"startCommand": "./bin/server",
+				"runtime": "go",
+				"env":     "go",
+				"plan":    "free",
+				"region":  "oregon",
 				"numInstances": 1,
+				"envSpecificDetails": map[string]any{
+					"buildCommand": "go build -o bin/server ./cmd/server",
+					"startCommand": "./bin/server",
+				},
 			},
 		}
 		raw, _ := json.Marshal(payload)
