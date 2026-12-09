@@ -221,7 +221,7 @@ func (s *Server) events(w http.ResponseWriter,r *http.Request) {
 	if r.Method!=http.MethodGet { http.Error(w,"GET only",405); return }
 	w.Header().Set("Content-Type","text/event-stream"); w.Header().Set("Cache-Control","no-cache"); w.Header().Set("Connection","keep-alive")
 	flusher,ok:=w.(http.Flusher); if !ok { http.Error(w,"stream unsupported",500); return }
-	send:=func(){ _,_=fmt.Fprint(w,"event: latati_hello\\ndata: {}\\n\\nevent: hello\\ndata: {}\\n\\n"); flusher.Flush() }
+	send:=func(){ _,_=fmt.Fprint(w,"event: latati_hello\\ndata: {}\\n\\n"); flusher.Flush() }
 	send()
 	ticker:=time.NewTicker(15*time.Second); defer ticker.Stop()
 	for { select { case <-r.Context().Done(): return; case <-ticker.C: send() } }
