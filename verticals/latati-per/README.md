@@ -1,14 +1,36 @@
-# La Tati · vertical real sobre lógica PER
+# La Tati · vertical en migración a PrismaTec-PER
 
-UI tomada del vertical original **Latati** (misma experiencia de catálogo/pedido/chat).
-Backend propio con:
+La UI de referencia se conserva desde los repositorios públicos `yecharlot/Latati` y `yecharlot/Gestion-Latati`. El módulo Go de este vertical ahora depende directamente de PrismaTec-PER y persiste el agregado de tienda mediante `IPFSStore`, `RecoverEntity` y `Entity.RequestTransition`.
 
-- persistencia durable (`data/latati-per.json`)
-- control de stock al crear pedido
-- transiciones de estado de orden acotadas
-- API compatible: `/api/latati/*`
+## Persistencia PER incorporada
+
+- RootCID estable del agregado: `root:latati:shop:default`.
+- Productos, pedidos, conversaciones y sus versiones se serializan dentro del estado de un único organismo de tienda.
+- La reserva de stock y la creación del pedido forman parte de la misma transición PER.
+- Cada confirmación pasa por la ruta única `RequestTransition`; PER escribe el registro causal y el outbox atómicamente.
+- Al reiniciar, el backend recupera estado e historial desde bloques CID respaldados por Pebble.
+- Ya no se crea un catálogo ficticio al iniciar una tienda vacía.
+- Si una transición falla, el adaptador restaura las estructuras en memoria al último snapshot confirmado.
+- La administración exige `LATATI_ADMIN_TOKEN` configurado en el servidor y compara el token en tiempo constante. Un prefijo Bearer no basta.
+
+## Ejecución local
+
+Requiere Go 1.26+.
 
 ```bash
+cd verticals/latati-per
+export PER_DATA_DIR=/ruta/persistente/latati-per
+export LATATI_ADMIN_TOKEN='secreto-generado-fuera-del-repositorio'
+go mod download
+go test ./...
+go test -race ./...
 go run ./cmd/server
-# abre http://localhost:8080/
 ```
+
+No reutilices un directorio Pebble desde dos procesos simultáneamente. En despliegue, `PER_DATA_DIR` debe apuntar a un volumen persistente y protegido. Un filesystem efímero no satisface la promesa de recuperación tras redeploy.
+
+## Estado: integración de runtime, no release productivo
+
+El backend de esta carpeta es una base de migración, no la implementación completa del backend original de La Tati. Los repositorios fuente publicados contienen principalmente la interfaz web estática; el backend que usa la UI en producción vive fuera de esos dos árboles públicos. La matriz exacta de rutas faltantes está en `../../docs/LATATI-SOURCE-PARITY.md`.
+
+No desplegar como sustituto productivo hasta completar paridad de API, autenticación real, gestión de fotos/archivos, perfiles, intereses, eventos, administración de pedidos y chats, y pruebas end-to-end contra la UI original.
