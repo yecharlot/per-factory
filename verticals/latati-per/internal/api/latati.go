@@ -31,6 +31,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/latati/interest", s.interest)
 	mux.HandleFunc("/api/latati/chat", s.chat)
 	mux.HandleFunc("/api/latati/gestor/login", s.managerLogin)
+	mux.HandleFunc("/api/latati/gestor/backup", s.managerBackup)
 	mux.HandleFunc("/api/latati/gestor/products", s.managerProducts)
 	mux.HandleFunc("/api/latati/gestor/products/", s.managerProductRouter)
 	mux.HandleFunc("/api/latati/gestor/orders-seen", s.managerOrdersSeen)
