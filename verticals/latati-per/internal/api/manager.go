@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -190,7 +189,6 @@ func (s *Server) managerPhoto(w http.ResponseWriter,r *http.Request) {
 	if err:=r.ParseMultipartForm(8<<20); err!=nil { http.Error(w,"invalid upload",400); return }
 	file,header,err:=r.FormFile("photo"); if err!=nil { http.Error(w,"photo required",400); return }; defer file.Close()
 	if header.Size>6<<20 { http.Error(w,"photo too large",413); return }
-	kind,_,_:=mime.ParseMediaType(header.Header.Get("Content-Type")); if !strings.HasPrefix(kind,"image/") { http.Error(w,"image only",415); return }
 	data,err:=io.ReadAll(io.LimitReader(file,6<<20+1)); if err!=nil || len(data)>6<<20 { http.Error(w,"invalid photo",400); return }
 	detected:=http.DetectContentType(data); if !strings.HasPrefix(detected,"image/") { http.Error(w,"uploaded data is not a supported image",415); return }
 	encoded:=detected+";base64,"+base64.StdEncoding.EncodeToString(data)
