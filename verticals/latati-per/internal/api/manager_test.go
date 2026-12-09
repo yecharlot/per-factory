@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"mime/multipart"
 	"testing"
 
@@ -135,4 +136,42 @@ func TestChatCannotForgeManagerIdentity(t *testing.T) {
 	managerRes:=httptest.NewRecorder(); h.ServeHTTP(managerRes,managerReq)
 	if managerRes.Code!=http.StatusOK { t.Fatalf("manager chat status=%d body=%s",managerRes.Code,managerRes.Body.String()) }
 	if got:=s.Store.Chats["th-1"][0]["from"]; got!="gestor" { t.Fatalf("manager sender=%v, want gestor",got) }
+}
+
+
+func TestManagerBackupRequiresSessionAndExportsPERArchive(t *testing.T) {
+	_, h := managerTestServer(t)
+	unauthorized := requestJSON(t, h, http.MethodGet, "/api/latati/gestor/backup", "", "")
+	if unauthorized.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthorized backup status=%d", unauthorized.Code)
+	}
+
+	token := loginManager(t, h)
+	created := requestJSON(t, h, http.MethodPost, "/api/latati/gestor/products", `{"id":"backup-product","title":"Producto de backup","stock":3}`, token)
+	if created.Code != http.StatusOK {
+		t.Fatalf("create status=%d body=%s", created.Code, created.Body.String())
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/latati/gestor/backup", nil)
+	req.Header.Set("X-LaTati-Token", token)
+	res := httptest.NewRecorder()
+	h.ServeHTTP(res, req)
+	if res.Code != http.StatusOK {
+		t.Fatalf("backup status=%d body=%s", res.Code, res.Body.String())
+	}
+	if got := res.Header().Get("Content-Type"); got != "application/json" {
+		t.Fatalf("backup content type=%q", got)
+	}
+	if got := res.Header().Get("Cache-Control"); got != "no-store, private" {
+		t.Fatalf("backup cache control=%q", got)
+	}
+	if res.Header().Get("X-PER-Backup-SHA256") == "" || res.Header().Get("X-PER-Backup-Entries") == "" {
+		t.Fatal("backup manifest headers are missing")
+	}
+	if !strings.Contains(res.Header().Get("Content-Disposition"), "latati-per-backup-") {
+		t.Fatalf("backup disposition=%q", res.Header().Get("Content-Disposition"))
+	}
+	if !json.Valid(res.Body.Bytes()) {
+		t.Fatal("backup response is not valid JSON archive")
+	}
 }
