@@ -3,13 +3,13 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/yecharlot/per-app-inventario/internal/api"
-	"github.com/yecharlot/per-app-inventario/internal/auth"
-	"github.com/yecharlot/per-app-inventario/internal/domain/inventory"
-	"github.com/yecharlot/per-app-inventario/internal/persist"
 	"log"
 	"net/http"
 	"os"
+	"github.com/yecharlot/per-app-inventario/internal/api"
+	"github.com/yecharlot/per-app-inventario/internal/auth"
+	"github.com/yecharlot/per-app-inventario/internal/persist"
+	"github.com/yecharlot/per-app-inventario/internal/domain/inventory"
 )
 
 func main() {
@@ -18,12 +18,12 @@ func main() {
 
 	srv := &api.Server{
 		Read: map[string]func(ctx context.Context, id string) (map[string]string, uint64){
-			"inventory": inventoryEntity.Read,
+		"inventory": inventoryEntity.Read,
 		},
 		Tx: map[string]api.TransitionFunc{
-			"inventory/receive":  inventoryEntity.Receive,
-			"inventory/dispatch": inventoryEntity.Dispatch,
-			"inventory/adjust":   inventoryEntity.Adjust,
+		"inventory/receive": inventoryEntity.Receive,
+		"inventory/dispatch": inventoryEntity.Dispatch,
+		"inventory/adjust": inventoryEntity.Adjust,
 		},
 		ActorFromRequest: auth.ActorFromRequest,
 	}
