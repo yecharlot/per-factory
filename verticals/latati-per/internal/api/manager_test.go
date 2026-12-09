@@ -84,7 +84,7 @@ func TestManagerProfileAndResetRequireSessionAndConfirmation(t *testing.T) {
 
 func TestGlobalOrderAdministrationRequiresManagerSession(t *testing.T) {
 	s,h:=managerTestServer(t)
-	s.Store.Orders["o-1"]=map[string]any{"id":"o-1","status":"placed","thread":"customer-1"}
+	s.Store.Orders["o-1"]=map[string]any{"id":"o-1","status":"requested","thread":"customer-1"}
 	if err:=s.Store.Save(); err!=nil { t.Fatal(err) }
 	unauth:=requestJSON(t,h,http.MethodPost,"/api/latati/order/o-1",`{"status":"confirmed"}`,"")
 	if unauth.Code!=http.StatusUnauthorized { t.Fatalf("unauthenticated order update status=%d",unauth.Code) }
