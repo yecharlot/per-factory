@@ -24,7 +24,7 @@ Las interfaces de tienda y gestión se conservan desde `yecharlot/Latati` y `yec
 - Chat: lectura/escritura por hilo; listado de hilos y limpieza protegidos.
 - Perfil público y edición de gestión.
 - Marcado de pedidos vistos y reset confirmado de pedidos/chats/intereses.
-- `/events` ofrece conexión SSE y saludo inicial para reconexión de las UIs.
+- `/events` mantiene una conexión SSE y emite señales de refresco cada 15 segundos; no es todavía un bus de eventos de dominio.
 
 La sesión requiere ambos secretos del lado servidor: `LATATI_ADMIN_PIN` y `LATATI_ADMIN_TOKEN`. El segundo debe tener al menos 32 caracteres aleatorios. Nunca incrustar estos secretos en HTML o JavaScript. Las operaciones administrativas no deben confiar en que el cliente o la UI oculten botones.
 
