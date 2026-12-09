@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -17,7 +18,50 @@ import (
 	"time"
 )
 
+
 const managerSessionTTL = 12 * time.Hour
+
+// managerBackup exports the complete PER store only to an authenticated manager.
+// A private temporary file ensures failures are reported before response headers
+// or archive bytes are sent to the client.
+func (s *Server) managerBackup(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "GET only", http.StatusMethodNotAllowed)
+		return
+	}
+	if !s.requireManager(w, r) {
+		return
+	}
+	file, err := os.CreateTemp("", "latati-per-backup-*.json")
+	if err != nil {
+		http.Error(w, "backup staging unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	defer func() {
+		name := file.Name()
+		_ = file.Close()
+		_ = os.Remove(name)
+	}()
+	manifest, err := s.Store.ExportBackup(r.Context(), file)
+	if err != nil {
+		http.Error(w, "PER backup failed", http.StatusInternalServerError)
+		return
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		http.Error(w, "PER backup could not be read", http.StatusInternalServerError)
+		return
+	}
+	filename := "latati-per-backup-" + time.Now().UTC().Format("20060102T150405Z") + ".json"
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Disposition", "attachment; filename="+filename)
+	w.Header().Set("Cache-Control", "no-store, private")
+	w.Header().Set("X-PER-Backup-SHA256", manifest.SHA256)
+	w.Header().Set("X-PER-Backup-Entries", strconv.Itoa(manifest.EntryCount))
+	if _, err := io.Copy(w, file); err != nil {
+		// The client may have disconnected after the response began.
+		return
+	}
+}
 
 func (s *Server) managerLogin(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost { http.Error(w, "method", http.StatusMethodNotAllowed); return }
