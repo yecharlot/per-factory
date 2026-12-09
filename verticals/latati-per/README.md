@@ -36,4 +36,6 @@ No reutilices un directorio Pebble desde dos procesos simultáneamente. En despl
 
 El backend de esta carpeta es una base de migración, no la implementación completa del backend original de La Tati. Los repositorios fuente publicados contienen principalmente la interfaz web estática; el backend que usa la UI en producción vive fuera de esos dos árboles públicos. La matriz exacta de rutas faltantes está en `../../docs/LATATI-SOURCE-PARITY.md`.
 
+El blueprint Render está marcado como `latati-per-preview` en plan gratuito: sirve para validar build/rutas, pero su filesystem es efímero y no garantiza recuperación tras redeploy. No almacenar datos reales allí. Para producción se necesita un volumen persistente y configurar `PER_STORE_DIR`, `LATATI_ADMIN_TOKEN` y `LATATI_ALLOWED_ORIGINS` en el entorno.
+
 No desplegar como sustituto productivo hasta completar paridad de API, autenticación real, gestión de fotos/archivos, perfiles, intereses, eventos, administración de pedidos y chats, y pruebas end-to-end contra la UI original.
