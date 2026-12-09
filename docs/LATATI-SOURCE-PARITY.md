@@ -1,98 +1,71 @@
-# La Tati — auditoría de paridad con las fuentes originales
+# La Tati — contratos observados y paridad PER
 
-## Fuentes inspeccionadas
+## Fuentes y alcance
 
-- `yecharlot/Latati`, rama `main`: contiene `index.html`, `config.js`, icono y archivos de publicación estática.
-- `yecharlot/Gestion-Latati`, rama `main`: contiene la interfaz de gestión estática y configuración.
-- Ambos frontends apuntan a un backend externo. Ninguno de esos dos árboles contiene el backend completo ni sus reglas de negocio.
+- `yecharlot/Latati` y `yecharlot/Gestion-Latati` contienen las interfaces estáticas preservadas en `verticals/latati-per/web`.
+- Los dos repositorios no contienen el backend completo ni sus reglas internas. La lógica se está reconstruyendo desde los contratos que las UIs consumen; no se afirma equivalencia con un backend no disponible.
+- La vertical no necesita un backend Cloudflare externo. El proceso Go puede alojarse en Render y Cloudflare puede operar como DNS/proxy/CDN. La autoridad del estado es PrismaTec-PER.
 
-Conclusión: la UI puede preservarse desde esos repositorios, pero no se puede afirmar que se haya importado el backend original. La migración de negocio debe contrastarse con el backend desplegado o con su repositorio fuente real.
-
-## Contratos observados en el frontend
+## Contratos del frontend cubiertos
 
 ### Tienda pública
-
-- `GET /catalog`
-- `GET /product/{id}`
-- `POST /order`
-- `GET /order/{id}`
-- `GET /orders?thread=...`
-- `GET|POST /chat?thread=...` y `/chat`
-- `POST /interest`
-- `GET /photo/{id}`
-- `GET /events`
+- `GET /catalog`, `GET /product/{id}`
+- `POST /order`, `GET /order/{id}?thread=...`, `GET /orders?thread=...`
+- `POST /order/{id}/status` para cancelar únicamente el pedido propio mientras está solicitado
+- `GET|POST /chat` por hilo
+- `POST /interest` para productos sin precio/disponibilidad
+- `GET /photo/{id}`, `GET /events`
 
 ### Gestión
-
 - `POST /gestor/login`
 - `GET|POST /gestor/products`
-- `GET|PATCH|DELETE /gestor/products/{id}`
-- `GET /orders`
+- `POST /gestor/products/{id}/soldout|restore|delete|photo`
+- `GET /orders` (requiere sesión)
+- `POST /order/{id}/status|delete` (requiere sesión)
 - `POST /gestor/orders-seen`
-- `GET|POST|PATCH /order/{id}`
-- `GET /gestor/interests`
-- `GET /threads`
-- `POST /gestor/chat-clear`
-- `GET|POST /chat?thread=...`
-- `GET|POST /profile`
+- `GET|POST /gestor/interests`
+- `GET /threads`, `POST /gestor/chat-clear`
+- `GET|POST /chat` por hilo; el emisor `gestor` requiere sesión
+- `GET /profile`, `POST /gestor/profile`
 - `POST /gestor/reset`
-- `GET|POST /gestor/profile`
-- `GET /events`
-- `GET /photo/{id}`
+- `GET /photo/{id}`, `GET /events`
 
-## Estado del backend de migración
+## Lógica de negocio implementada
 
-Rutas presentes en `verticals/latati-per/internal/api/latati.go`:
+- Catálogo y productos: lectura pública, alta/edición protegida, agotado, restauración y archivo lógico.
+- Pedidos: carrito multi-producto, validación de productos, precios, moneda homogénea, cantidades y modalidad de entrega.
+- Inventario: cuando un producto tiene stock explícito, la reserva de todas las líneas y la creación del pedido ocurren en una sola transición del agregado PER.
+- Ciclo de pedido: `requested → pending → ready → delivered`; cancelación desde estados permitidos. La cancelación devuelve stock reservado una sola vez.
+- Autoridad del cliente: el hilo funciona como credencial portadora; solo puede cancelar un pedido propio en estado `requested`. La gestión global requiere sesión.
+- Intereses: se aceptan para productos sin precio/no disponibles, con deduplicación por producto e hilo.
+- Chat: el cliente no puede falsificar el rol `gestor`; las respuestas de gestión requieren token válido.
+- Fotos: carga de imagen limitada y validada por firma detectada; se conserva el tipo MIME dentro del estado PER.
+- Perfil, reset confirmado, marcado de pedidos vistos, listado de hilos y limpieza de conversaciones.
+- CORS: rechaza orígenes cruzados no permitidos en todos los métodos y conserva las peticiones same-origin.
 
-- `GET /health`
-- `GET /catalog`
-- `GET /product/{id}`
-- `POST /order`
-- `GET|POST|PATCH /order/{id}`
-- `GET /orders`
-- `POST /interest` (actualmente solo eco, no persistencia de interés)
-- `GET|POST /chat`
-- `POST /admin/product` (ruta nueva, no coincide con la ruta original de gestión)
+## Arquitectura de persistencia
 
-Todavía faltan las rutas de foto, eventos, login, administración de productos, órdenes vistas, intereses de gestión, listado/limpieza de threads, perfiles y reset. Los métodos y formatos de respuesta también deben validarse contra el backend real, no solo contra los nombres de ruta.
+- RootCID: `root:latati:shop:default`.
+- El módulo consume el runtime real `github.com/yecharlot/PrismaTec-PER/runtime`.
+- `IPFSStore`, `RecoverEntity` y `Entity.RequestTransition` son el límite durable.
+- Productos, stock, pedidos, chats, intereses, perfil, fotos y metadatos de gestión viven en un único agregado para conservar atomicidad entre inventario y pedido.
+- La migración desde `latati-per.json` es idempotente y conserva intacto el archivo de origen.
+- Los tests cubren recuperación, stock, pedidos de varias líneas, cancelación/stock liberado, sesión de gestión, autoridad de chat, fotos y CORS.
 
-## Persistencia y atomicidad
+## Límites aún abiertos
 
-El estado del catálogo, pedidos y chats está contenido en un organismo agregado PER. La creación de un pedido con reserva de inventario se confirma en una sola transición del agregado. Esto elimina la división entre un decremento de stock y una escritura de pedido en dos stores independientes.
-
-Los tests actuales cubren:
-- recuperación de productos, pedidos y chats después de cerrar y reabrir el runtime;
-- historial causal PER después de recuperar;
-- creación de pedido y decremento de stock en un mismo commit;
-- rechazo de pedidos sin stock sin modificar el estado;
-- rechazo de escritura administrativa sin token configurado.
-
-Esto valida el adaptador y el subconjunto de API implementado, no la paridad total de La Tati.
-
-## Hallazgo de seguridad en el frontend fuente
-
-La interfaz de gestión publicada contiene un PIN fijo incrustado en JavaScript del cliente. Cualquier secreto entregado al navegador es recuperable por los usuarios y no puede servir como credencial de producción.
-
-Acciones necesarias antes de cualquier despliegue:
-1. Rotar inmediatamente ese PIN en el backend real y revocar sesiones/tokens emitidos con él.
-2. Eliminar el PIN del frontend y solicitarlo mediante un flujo de autenticación seguro.
-3. Mantener secretos solo en el entorno del servidor; no incluirlos en HTML, JavaScript, configuración pública ni repositorios.
-4. Usar sesiones/token con expiración, revocación y protección contra fuerza bruta.
-5. Restringir CORS a los orígenes reales y proteger todas las rutas de gestión, no solo la escritura de producto.
-
-El backend de migración ya falla cerrado en `/admin/product` si `LATATI_ADMIN_TOKEN` no está configurado, pero aún no implementa el flujo `/gestor/login` ni la autorización completa de las rutas originales.
+- No hay backend original verificable; algunas reglas comerciales se han definido explícitamente a partir de la UI y se deben validar con el negocio antes de producción.
+- La sesión HMAC expira a las 12 horas, pero todavía no hay revocación individual ni limitación de intentos del PIN.
+- Los hilos de cliente son credenciales portadoras, no identidad verificada.
+- `/events` mantiene SSE y emite señales de refresco cada 15 segundos; no existe todavía un bus de eventos de dominio con notificaciones inmediatas.
+- Fotos se guardan dentro del estado agregado PER; falta evaluar el coste de agregados grandes y migrar a objetos de contenido direccionado independientes si el volumen lo requiere.
+- Falta prueba end-to-end completa de ambas UIs, carga/estrés, restauración de backup y prueba de recuperación después de redeploy.
+- La paridad visual no implica paridad exacta con reglas de un backend original no disponible.
 
 ## Despliegue
 
-El `render.yaml` heredado usa un servicio Go en plan gratuito y no declara un disco persistente. Ese filesystem no debe considerarse almacenamiento durable para Pebble. Antes de desplegar hay que definir explícitamente un volumen persistente o una infraestructura de disco durable, fijar `PER_DATA_DIR` a ese volumen y probar recuperación tras redeploy.
+El blueprint Render sigue en plan gratuito y no declara volumen persistente. Ese filesystem es efímero y no debe alojar datos reales de PER. Producción requiere un volumen durable montado en `PER_STORE_DIR`, secretos de servidor (`LATATI_ADMIN_PIN`, `LATATI_ADMIN_TOKEN`) y prueba de recuperación tras reinicio/redeploy. Cloudflare puede estar delante como proxy/DNS/CDN, pero no reemplaza el almacenamiento durable ni la autoridad de PER.
 
-## Criterio de cierre
+## Criterio de release
 
-La Tati solo estará lista para release cuando:
-- se recupere el backend fuente original o su contrato completo verificable;
-- todas las rutas y payloads de ambas interfaces estén cubiertos;
-- las operaciones sensibles tengan autorización real;
-- fotos, eventos, intereses, perfiles, reset y gestión de pedidos/chat estén migrados;
-- pruebas end-to-end recorran las dos interfaces;
-- recuperación tras reinicio/redeploy funcione desde el volumen persistente;
-- CI pase tests, race detector y vet tanto para Factory como para el módulo anidado.
+No declarar La Tati productiva hasta completar las pruebas end-to-end, seguridad de sesión, límites de almacenamiento/fotos, recuperación desde volumen persistente, validación comercial de reglas inferidas y revisión final de todos los contratos de ambas UIs.
