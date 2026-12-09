@@ -19,9 +19,9 @@ Las interfaces de tienda y gestión se conservan desde `yecharlot/Latati` y `yec
 - Sesión de gestión: `POST /gestor/login`, PIN configurado en servidor y token HMAC firmado con expiración de 12 horas.
 - Productos: listado/creación/edición y acciones `soldout`, `restore`, `delete` (borrado lógico).
 - Fotos de producto: carga multipart en `/gestor/products/{id}/photo` y lectura pública en `/photo/{id}`.
-- Pedidos: consulta por hilo; listado global y cambios de estado requieren sesión de gestión.
+- Pedidos: carrito multi-producto con cálculo de líneas/total, moneda homogénea, validación de precio/disponibilidad y reserva de stock en una transición; cancelación libera el stock una sola vez. Estados: `requested → pending → ready → delivered`, con cancelación desde estados permitidos. La clientela solo puede cancelar su propio pedido mientras siga solicitado; listado global y administración requieren sesión.
 - Intereses: alta pública idempotente por combinación hilo/producto; gestión, marcado, borrado y limpieza protegidos.
-- Chat: lectura/escritura por hilo; listado de hilos y limpieza protegidos.
+- Chat: lectura/escritura por hilo; el rol `gestor` solo se acepta con sesión válida, el resto de mensajes se registra como cliente. Listado de hilos y limpieza protegidos.
 - Perfil público y edición de gestión.
 - Marcado de pedidos vistos y reset confirmado de pedidos/chats/intereses.
 - `/events` mantiene una conexión SSE y emite señales de refresco cada 15 segundos; no es todavía un bus de eventos de dominio.
