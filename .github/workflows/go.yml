@@ -40,3 +40,28 @@ jobs:
       - name: La Tati static analysis
         working-directory: verticals/latati-per
         run: go vet -mod=mod ./...
+
+      - name: Syntax-check preserved La Tati browser scripts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = [
+              Path("verticals/latati-per/web/index.html"),
+              Path("verticals/latati-per/web/gestion/index.html"),
+          ]
+          out = Path("/tmp/latati-browser-scripts")
+          out.mkdir(exist_ok=True)
+          count = 0
+          for source in files:
+              html = source.read_text(encoding="utf-8")
+              scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+              for index, script in enumerate(scripts):
+                  target = out / f"{source.parent.name}-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  count += 1
+          if count == 0:
+              raise SystemExit("No inline browser scripts found")
+          print(f"Extracted {count} inline scripts")
+          PY
+          for script in /tmp/latati-browser-scripts/*.js; do node --check "$script"; done
