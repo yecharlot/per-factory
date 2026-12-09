@@ -1,155 +1,56 @@
 # PER Factory
 
-Fábrica de verticales bajo la filosofía **PrismaTec PER** (Persistent Entity Runtime).
+Fábrica de aplicaciones verticales basada en **PrismaTec Persistent Entity Runtime (PER)**.
 
-**Solo Go** — sin Python:
+**Toolchain requerido: Go 1.26+**. La fábrica fija una versión concreta del runtime para que cada compilación sea reproducible.
 
 ```bash
+go mod download
 go run ./cmd/per-factory specs/inventario.yaml -o output/inventario
-cd output/inventario && go run ./cmd/server
 ```
 
-Diseñas el dominio en YAML → el generador emite backend, frontend o fullstack enlazados:
-roles, propuestas con `expected_version`, UI, `render.yaml` para Render.
+## Integración con el runtime real
 
+El módulo `github.com/yecharlot/PrismaTec-PER/runtime` está fijado en:
 
-## Studio visual (recomendado)
+`v0.0.0-20261209122716-98c87fb3b347`
 
-No hace falta editar YAML a mano:
+La primera frontera de integración está en `internal/perruntime`:
+
+- Abre el `IPFSStore` real (CIDv1 + Pebble).
+- Recupera la historia de un organismo por RootCID mediante `RecoverEntity`.
+- Conserva separadas identidad RootCID, custodia NodeID y transporte PeerID.
+- Envía propuestas a `Entity.RequestTransition`, la única ruta de commit.
+- Requiere identidad autenticada del host y capacidades explícitas.
+- No añade un almacén alternativo ni concede autoridad a Mind/Gene.
+
+Ejecuta la verificación desde la raíz:
+
+```bash
+go test ./...
+go test -race ./...
+```
+
+La integración aún no convierte automáticamente todos los proyectos de `output/` en aplicaciones PER. Esas salidas históricas siguen siendo prototipos y algunas conservan persistencia JSON/memoria. No deben desplegarse como aplicaciones PER productivas.
+
+## Studio visual
 
 ```bash
 go run ./cmd/studio
 # http://127.0.0.1:7171
 ```
 
-- Carga plantillas: Inventario, ValesPlus, La Tati, NEXO, Landing
-- Edita entidades, roles y transiciones en el panel
-- **Generar app** escribe en `output/<nombre>`
-- Luego: `cd output/<nombre> && go run ./cmd/server`
+Studio permite editar especificaciones y generar prototipos. La integración del runtime real y de los repositorios fuente originales es un paso separado del generador YAML.
 
-### Verticales preset (inspirados en tus repos)
+## Verticales
 
-| Preset | Inspiración | Output ejemplo |
-|--------|-------------|----------------|
-| inventario | smart-wms | `output/inventario` |
-| valesplus | ValesPlus / PrismaTec | `output/valesplus` |
-| latati-catalog | Latati / Gestion-Latati | `output/latati-catalog` |
-| nexo-home | NexoWork | `output/nexo-home` |
-| landing-saas | marketing | `output/landing-saas` |
+Los proyectos reales se incorporan desde sus repositorios fuente, preservando UI, contratos y reglas de negocio. `verticals/latati-per` es el primer adaptador vertical en evolución; todavía requiere migrar sus operaciones de negocio al commit boundary de PER antes de considerarlo desplegable como aplicación PER completa.
 
-CLI equivalente:
+## Límites explícitos
 
-```bash
-go run ./cmd/per-factory specs/verticals/valesplus.yaml -o output/valesplus
-```
+- PER no ofrece consenso distribuido ni resolución global de forks.
+- La identidad autenticada debe proceder del mecanismo de autenticación real de cada aplicación; un rol o texto enviado por el cliente no es una credencial.
+- La privacidad de bloques, gestión de claves, autorización de custodia y despliegue seguro deben configurarse explícitamente.
+- Compilar no equivale a validar la seguridad ni a certificar producción.
 
-
-## Requisitos
-
-- Go 1.22+
-
-```bash
-go mod download   # resuelve gopkg.in/yaml.v3
-```
-
-## Uso
-
-```bash
-# Fullstack (API + /app UI)
-go run ./cmd/per-factory specs/inventario.yaml -o output/inventario
-go run ./cmd/per-factory specs/pagos-campo.yaml -o output/pagos-campo
-
-# Solo frontend / landing
-go run ./cmd/per-factory specs/landing-saas.yaml -o output/landing-saas -kind frontend
-
-# Atajo
-./tools/new-vertical.sh specs/inventario.yaml
-```
-
-### Auth (dev)
-
-`Authorization: Bearer <rol>` — el rol es la clave en `auth.roles` del YAML.
-
-### API generada
-
-| Método | Ruta | Notas |
-|--------|------|--------|
-| GET | `/health` | liveness |
-| GET | `/api/{entity}/{id}` | `{version,data}` |
-| POST | `/api/{entity}/{id}/{transition}` | body `expected_version` + `payload` |
-| GET | `/app/` | UI estática |
-
-Errores: `401` / `403` / `409` (stale) / `400` (invariante).
-
-## Spec de dominio
-
-Ver `specs/*.yaml`. Campos:
-
-- `app.kind`: `backend` | `frontend` | `fullstack`
-- `auth.roles`
-- `entities[]` — memory, transitions, invariants
-- `ai_modules[]` — proponentes opcionales (no comitean)
-- `frontend.pages[]` — `landing`, `dashboard`, `entity_console`, `pricing`
-
-## Producción (Render)
-
-Cada app en `output/<nombre>/render.yaml`:
-
-```yaml
-buildCommand: go build -o bin/server ./cmd/server
-startCommand: ./bin/server
-```
-
-Sube esa carpeta como servicio Go (root directory = la app generada).
-
-## PrismaTec-PER real
-
-El esqueleto usa store en memoria compatible en forma.
-Para evidencia causal y outbox de producción, sustituye `internal/persist` por adaptadores de
-`github.com/yecharlot/PrismaTec-PER/runtime`.
-
-## Estructura
-
-```
-cmd/per-factory/   # generador (Go)
-specs/             # dominios YAML
-output/            # apps generadas
-tools/             # new-vertical.sh
-docs/
-```
-
-## Studio: apps generadas y deploy Render
-
-```bash
-export RENDER_API_KEY=rnd_xxx          # token Render
-export RENDER_OWNER_ID=tea-xxx         # opcional
-export PER_FACTORY_REPO=https://github.com/yecharlot/per-factory
-
-go run ./cmd/studio
-# http://127.0.0.1:7171 → pestaña "Apps generadas"
-```
-
-Desde el Studio puedes:
-
-1. Ver todas las apps en `output/`
-2. **Desplegar / actualizar en Render** (crea servicio Go con `rootDir=output/<app>`)
-3. Abrir la **URL de producción** y `/app/`
-
-Importante: el código de `output/<app>` debe estar en `main` de GitHub para que Render construya.
-
-## Verticales reales (UI original + lógica PER)
-
-No son la consola genérica del generador. Viven en `verticals/`:
-
-| Vertical | Ruta | Estado |
-|----------|------|--------|
-| **La Tati** | `verticals/latati-per` | UI original Latati + API `/api/latati/*` + stock/pedidos/chat persistentes |
-
-```bash
-cd verticals/latati-per
-go run ./cmd/server
-# http://localhost:8080/
-```
-
-Los presets del generador (`output/*`) siguen siendo plantillas de dominio PER para prototipar.
-Los **clones reales** se van incorporando uno a uno en `verticals/`.
+Consulta `docs/PER-RUNTIME-INTEGRATION.md` para el contrato técnico y el plan de migración.
