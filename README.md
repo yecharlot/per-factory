@@ -44,7 +44,7 @@ Studio permite editar especificaciones y generar prototipos. La integración del
 
 ## Verticales
 
-Los proyectos reales se incorporan desde sus repositorios fuente, preservando UI, contratos y reglas de negocio. `verticals/latati-per` es el primer adaptador vertical en evolución; todavía requiere migrar sus operaciones de negocio al commit boundary de PER antes de considerarlo desplegable como aplicación PER completa.
+Los proyectos reales se incorporan desde sus repositorios fuente, preservando UI, contratos y reglas de negocio. `verticals/latati-per` ya persiste su agregado de tienda mediante transiciones reales de PER y conserva ambas interfaces web; aún no tiene paridad completa de API, autenticación ni despliegue durable, por lo que no es un release productivo.
 
 ## Límites explícitos
 
