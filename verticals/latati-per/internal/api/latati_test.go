@@ -218,3 +218,12 @@ func TestCORSRejectsDisallowedActualRequestsNotOnlyPreflight(t *testing.T) {
 	res:=httptest.NewRecorder(); handler.ServeHTTP(res,req)
 	if res.Code!=http.StatusForbidden { t.Fatalf("disallowed actual request status=%d, want 403",res.Code) }
 }
+
+func TestCORSAllowsSameOriginWithoutCrossOriginAllowlist(t *testing.T) {
+	t.Setenv("LATATI_ALLOWED_ORIGINS","")
+	handler:=withCORS(http.HandlerFunc(func(w http.ResponseWriter,_ *http.Request){ w.WriteHeader(http.StatusOK) }))
+	req:=httptest.NewRequest(http.MethodPost,"http://shop.example/api/latati/order",bytes.NewBufferString(`{}`))
+	req.Header.Set("Origin","http://shop.example")
+	res:=httptest.NewRecorder(); handler.ServeHTTP(res,req)
+	if res.Code!=http.StatusOK { t.Fatalf("same-origin request status=%d, want 200",res.Code) }
+}
