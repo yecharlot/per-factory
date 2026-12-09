@@ -114,3 +114,46 @@ func TestAdminEndpointFailsClosedWithoutConfiguredSecret(t *testing.T) {
 		t.Fatal("unauthenticated request mutated product catalog")
 	}
 }
+
+func TestCORSAllowsOnlyConfiguredOrigin(t *testing.T) {
+	t.Setenv("LATATI_ALLOWED_ORIGINS", "https://shop.example, https://manager.example")
+	handler := withCORS(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	allowed := httptest.NewRecorder()
+	allowedReq := httptest.NewRequest(http.MethodOptions, "/api/latati/catalog", nil)
+	allowedReq.Header.Set("Origin", "https://shop.example")
+	handler.ServeHTTP(allowed, allowedReq)
+	if allowed.Code != http.StatusNoContent {
+		t.Fatalf("allowed preflight status = %d, want 204", allowed.Code)
+	}
+	if got := allowed.Header().Get("Access-Control-Allow-Origin"); got != "https://shop.example" {
+		t.Fatalf("allowed origin header = %q", got)
+	}
+
+	rejected := httptest.NewRecorder()
+	rejectedReq := httptest.NewRequest(http.MethodOptions, "/api/latati/catalog", nil)
+	rejectedReq.Header.Set("Origin", "https://attacker.example")
+	handler.ServeHTTP(rejected, rejectedReq)
+	if rejected.Code != http.StatusForbidden {
+		t.Fatalf("rejected preflight status = %d, want 403", rejected.Code)
+	}
+	if got := rejected.Header().Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("rejected origin received CORS permission %q", got)
+	}
+}
+
+func TestCORSFailsClosedWhenNoOriginsConfigured(t *testing.T) {
+	t.Setenv("LATATI_ALLOWED_ORIGINS", "")
+	handler := withCORS(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequest(http.MethodOptions, "/api/latati/catalog", nil)
+	req.Header.Set("Origin", "https://shop.example")
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403 when origin allowlist is empty", res.Code)
+	}
+}
