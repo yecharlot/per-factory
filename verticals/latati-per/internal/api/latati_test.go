@@ -25,7 +25,7 @@ func TestOrderAndStockReservationPersistAsOnePERCommit(t *testing.T) {
 	}
 
 	handler := (&Server{Store: store}).Handler()
-	body := []byte(`{"product_id":"p-1","qty":2,"customer":"test","thread":"thread-1"}`)
+	body := []byte(`{"product_id":"p-1","qty":2,"customer":"test","thread":"thread-1","client_name":"Test","client_phone":"123456","delivery_type":"pickup"}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/latati/order", bytes.NewReader(body))
 	res := httptest.NewRecorder()
 	handler.ServeHTTP(res, req)
@@ -79,7 +79,7 @@ func TestOrderRejectsInsufficientStockWithoutMutation(t *testing.T) {
 	beforeOrders := len(store.Orders)
 	handler := (&Server{Store: store}).Handler()
 	req := httptest.NewRequest(http.MethodPost, "/api/latati/order",
-		bytes.NewBufferString(`{"product_id":"p-1","qty":2,"thread":"thread-1"}`))
+		bytes.NewBufferString(`{"product_id":"p-1","qty":2,"thread":"thread-1","client_name":"Test","client_phone":"123456"}`))
 	res := httptest.NewRecorder()
 	handler.ServeHTTP(res, req)
 	if res.Code != http.StatusBadRequest {
@@ -191,7 +191,7 @@ func TestCustomerCanCancelOnlyOwnRequestedOrder(t *testing.T) {
 	store.Products["p-1"]=map[string]any{"id":"p-1","title":"Cafe","price":float64(8),"stock":float64(2)}
 	if err:=store.Save(); err!=nil { t.Fatal(err) }
 	h:=(&Server{Store:store}).Handler()
-	create:=httptest.NewRequest(http.MethodPost,"/api/latati/order",bytes.NewBufferString(`{"thread":"customer-a","items":[{"product_id":"p-1","qty":1}]}`))
+	create:=httptest.NewRequest(http.MethodPost,"/api/latati/order",bytes.NewBufferString(`{"thread":"customer-a","client_name":"Ana","client_phone":"123456","items":[{"product_id":"p-1","qty":1}]}`))
 	create.Header.Set("Content-Type","application/json"); create.Header.Set("X-LaTati-Thread","customer-a")
 	created:=httptest.NewRecorder(); h.ServeHTTP(created,create)
 	if created.Code!=http.StatusOK { t.Fatalf("create status=%d body=%s",created.Code,created.Body.String()) }
