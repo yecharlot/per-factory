@@ -1,0 +1,83 @@
+package api
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/yecharlot/per-app-latati/internal/persist"
+)
+
+func managerTestServer(t *testing.T) (*Server, http.Handler) {
+	t.Helper()
+	t.Setenv("LATATI_ADMIN_TOKEN", "0123456789abcdef0123456789abcdef")
+	t.Setenv("LATATI_ADMIN_PIN", "4321")
+	t.Setenv("PER_STORE_DIR", t.TempDir()+"/shop")
+	store, err := persist.New()
+	if err != nil { t.Fatal(err) }
+	t.Cleanup(func(){ if err:=store.Close(); err!=nil { t.Error(err) } })
+	s := &Server{Store:store}
+	return s,s.Handler()
+}
+
+func requestJSON(t *testing.T,h http.Handler,method,path,body,token string) *httptest.ResponseRecorder {
+	t.Helper()
+	req:=httptest.NewRequest(method,path,bytes.NewBufferString(body))
+	if body!="" { req.Header.Set("Content-Type","application/json") }
+	if token!="" { req.Header.Set("X-LaTati-Token",token) }
+	res:=httptest.NewRecorder(); h.ServeHTTP(res,req); return res
+}
+
+func loginManager(t *testing.T,h http.Handler) string {
+	t.Helper()
+	res:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/login",`{"pin":"4321"}`,"")
+	if res.Code!=http.StatusOK { t.Fatalf("login status=%d body=%s",res.Code,res.Body.String()) }
+	var payload struct { Token string `json:"token"`; OK bool `json:"ok"` }
+	if err:=json.Unmarshal(res.Body.Bytes(),&payload); err!=nil { t.Fatal(err) }
+	if !payload.OK || payload.Token=="" { t.Fatalf("invalid login response: %s",res.Body.String()) }
+	return payload.Token
+}
+
+func TestManagerSessionAndProductLifecyclePersistThroughPER(t *testing.T) {
+	s,h:=managerTestServer(t); token:=loginManager(t,h)
+	created:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/products",`{"title":"Pan","price":25,"stock":4}`,token)
+	if created.Code!=http.StatusOK { t.Fatalf("create status=%d body=%s",created.Code,created.Body.String()) }
+	var payload struct { Item map[string]any `json:"item"` }
+	if err:=json.Unmarshal(created.Body.Bytes(),&payload); err!=nil { t.Fatal(err) }
+	id,_:=payload.Item["id"].(string); if id=="" { t.Fatal("product id missing") }
+	sold:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/products/"+id+"/soldout","{}",token)
+	if sold.Code!=http.StatusOK { t.Fatalf("soldout status=%d body=%s",sold.Code,sold.Body.String()) }
+	if s.Store.Products[id]["sold_out"]!=true { t.Fatal("sold-out state not applied") }
+	unauth:=requestJSON(t,h,http.MethodGet,"/api/latati/gestor/products","","invalid")
+	if unauth.Code!=http.StatusUnauthorized { t.Fatalf("invalid session status=%d",unauth.Code) }
+}
+
+func TestInterestIsPersistedAndDeduplicatedByThreadAndProduct(t *testing.T) {
+	_,h:=managerTestServer(t)
+	for i:=0;i<2;i++ {
+		req:=httptest.NewRequest(http.MethodPost,"/api/latati/interest",bytes.NewBufferString(`{"product_id":"p-1","thread":"thread-1","client_name":"Ana"}`))
+		req.Header.Set("Content-Type","application/json")
+		res:=httptest.NewRecorder(); h.ServeHTTP(res,req)
+		if res.Code!=http.StatusOK { t.Fatalf("interest status=%d body=%s",res.Code,res.Body.String()) }
+		var payload map[string]any; _=json.Unmarshal(res.Body.Bytes(),&payload)
+		if i==0 && payload["duplicate"]!=false { t.Fatalf("first interest marked duplicate: %v",payload) }
+		if i==1 && payload["duplicate"]!=true { t.Fatalf("second interest not deduplicated: %v",payload) }
+	}
+	token:=loginManager(t,h)
+	res:=requestJSON(t,h,http.MethodGet,"/api/latati/gestor/interests","",token)
+	var payload struct { Items []map[string]any `json:"items"` }
+	if err:=json.Unmarshal(res.Body.Bytes(),&payload); err!=nil { t.Fatal(err) }
+	if len(payload.Items)!=1 { t.Fatalf("interests=%d, want 1",len(payload.Items)) }
+}
+
+func TestManagerProfileAndResetRequireSessionAndConfirmation(t *testing.T) {
+	_,h:=managerTestServer(t); token:=loginManager(t,h)
+	profile:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/profile",`{"name":"La Tati","whatsapp":"123"}`,token)
+	if profile.Code!=http.StatusOK { t.Fatalf("profile status=%d body=%s",profile.Code,profile.Body.String()) }
+	bad:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/reset",`{"confirm":"NO"}`,token)
+	if bad.Code!=http.StatusBadRequest { t.Fatalf("bad reset status=%d",bad.Code) }
+	good:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/reset",`{"confirm":"RESET","keep_products":true,"keep_profile":true}`,token)
+	if good.Code!=http.StatusOK { t.Fatalf("reset status=%d body=%s",good.Code,good.Body.String()) }
+}
