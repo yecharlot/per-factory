@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <base href="./"/>
-<script>window.LATATI_EDGE_API="location.origin+"/api/latati"";window.LATATI_API_CANDIDATES=["location.origin+"/api/latati""];</script>
+<script>window.LATATI_EDGE_API=location.origin+"/api/latati";window.LATATI_API_CANDIDATES=[location.origin+"/api/latati"];</script>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>La Tati · Gestión</title>
 <style>
@@ -170,8 +170,8 @@ input,textarea,select{width:100%;background:#120a14;border:1px solid var(--line)
   }
 
 (function(){
-  window.LATATI_EDGE_API = "location.origin+"/api/latati"";
-  window.LATATI_API_CANDIDATES = ["location.origin+"/api/latati""];
+  window.LATATI_EDGE_API = location.origin+"/api/latati";
+  window.LATATI_API_CANDIDATES = [location.origin+"/api/latati"];
   // Prefer last working, but never put unreachable .dev first on mobile
   var API = window.LATATI_EDGE_API;
 function detectTenant(){
@@ -284,8 +284,8 @@ function detectTenant(){
       var last = localStorage.getItem('latati_api_base') || '';
       if(last.indexOf('workers.dev') >= 0) localStorage.removeItem('latati_api_base');
     }catch(e){}
-    var bases = ["location.origin+"/api/latati""];
-    API = "location.origin+"/api/latati"";
+    var bases = [location.origin+"/api/latati"];
+    API = location.origin+"/api/latati";
     window.LATATI_EDGE_API = API;
     var lastErr = null;
     for(var i=0;i<bases.length;i++){
@@ -415,7 +415,7 @@ function detectTenant(){
   async function loadOrders(){
     var d;
     try{
-      API = 'location.origin+"/api/latati"';
+      API = location.origin+"/api/latati";
       var res = await fetch(API+'/orders',{headers:H(),cache:'no-store'});
       d = await res.json();
     }catch(e){ toast('Error red pedidos'); return; }
