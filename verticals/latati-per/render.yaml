@@ -12,6 +12,8 @@ services:
       mountPath: /var/data
       sizeGB: 1
     envVars:
+      - key: LATATI_ENV
+        value: production
       - key: GO_VERSION
         value: 1.26.0
       - key: PER_STORE_DIR
