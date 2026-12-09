@@ -64,15 +64,16 @@ func (s *Server) managerProducts(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
 		if err := decodeBody(w, r, &body, 1<<20); err != nil { http.Error(w, "bad json", 400); return }
 		id, _ := body["id"].(string); if id == "" { id = "p-" + strconv.FormatInt(time.Now().UnixNano(), 36) }
+		var saved map[string]any
 		err := s.Store.WithLock(func() error {
 			p := cloneMap(s.Store.Products[id]); if p == nil { p = map[string]any{"id": id, "status": "listed"} }
 			for k,v := range body { if k != "id" { p[k] = v } }
 			p["id"] = id; p["updated_at"] = time.Now().UTC().Format(time.RFC3339Nano)
 			s.Store.Products[id] = p; s.Store.VerP[id]++
-			return s.Store.Save()
+			if err:=s.Store.Save(); err!=nil { return err }; saved=cloneMap(p); return nil
 		})
 		if err != nil { http.Error(w, "could not persist product", 500); return }
-		writeJSON(w, map[string]any{"ok": true, "item": s.Store.Products[id]})
+		writeJSON(w, map[string]any{"ok": true, "item": saved})
 	default: http.Error(w, "method", 405)
 	}
 }
