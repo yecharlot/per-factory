@@ -20,11 +20,23 @@ jobs:
         with:
           go-version: '1.26.x'
           cache: true
-      - name: Resolve pinned dependencies
+      - name: Resolve Factory dependencies
         run: go mod download
-      - name: Unit and integration tests
+      - name: Factory unit and integration tests
         run: go test -mod=mod ./...
-      - name: Race detector
+      - name: Factory race detector
         run: go test -mod=mod -race ./...
-      - name: Static analysis
+      - name: Factory static analysis
+        run: go vet -mod=mod ./...
+      - name: Resolve La Tati vertical dependencies
+        working-directory: verticals/latati-per
+        run: go mod download
+      - name: La Tati unit and integration tests
+        working-directory: verticals/latati-per
+        run: go test -mod=mod ./...
+      - name: La Tati race detector
+        working-directory: verticals/latati-per
+        run: go test -mod=mod -race ./...
+      - name: La Tati static analysis
+        working-directory: verticals/latati-per
         run: go vet -mod=mod ./...
