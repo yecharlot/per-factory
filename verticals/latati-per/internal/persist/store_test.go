@@ -8,7 +8,7 @@ import (
 
 func TestShopStateSurvivesPERRestart(t *testing.T) {
 	path := t.TempDir() + "/per-store"
-	t.Setenv("PER_DATA_DIR", path)
+	t.Setenv("PER_STORE_DIR", path)
 
 	first, err := New()
 	if err != nil {
@@ -59,7 +59,7 @@ func TestShopStateSurvivesPERRestart(t *testing.T) {
 }
 
 func TestNewDoesNotSeedDemoProducts(t *testing.T) {
-	t.Setenv("PER_DATA_DIR", t.TempDir()+"/per-empty")
+	t.Setenv("PER_STORE_DIR", t.TempDir()+"/per-empty")
 	store, err := New()
 	if err != nil {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestNewDoesNotSeedDemoProducts(t *testing.T) {
 
 func TestLegacyJSONImportsOnceAndKeepsSourceFile(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("PER_DATA_DIR", root+"/per-store")
+	t.Setenv("PER_STORE_DIR", root+"/per-store")
 	legacyPath := root + "/latati-per.json"
 	t.Setenv("LATATI_LEGACY_JSON_PATH", legacyPath)
 	legacy := shopState{
@@ -142,7 +142,7 @@ func TestLegacyJSONImportsOnceAndKeepsSourceFile(t *testing.T) {
 
 func TestInvalidLegacyJSONFailsWithoutCreatingPartialEntity(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("PER_DATA_DIR", root+"/per-store")
+	t.Setenv("PER_STORE_DIR", root+"/per-store")
 	legacyPath := root + "/legacy.json"
 	t.Setenv("LATATI_LEGACY_JSON_PATH", legacyPath)
 	if err := os.WriteFile(legacyPath, []byte("{invalid"), 0o600); err != nil {
