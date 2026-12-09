@@ -1,6 +1,8 @@
 package persist
 
 import (
+	"encoding/json"
+	"os"
 	"testing"
 )
 
@@ -68,5 +70,85 @@ func TestNewDoesNotSeedDemoProducts(t *testing.T) {
 	}
 	if got := store.entity.Snapshot().Version; got != 0 {
 		t.Fatalf("new organism version = %d, want 0", got)
+	}
+}
+
+func TestLegacyJSONImportsOnceAndKeepsSourceFile(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("PER_DATA_DIR", root+"/per-store")
+	legacyPath := root + "/latati-per.json"
+	t.Setenv("LATATI_LEGACY_JSON_PATH", legacyPath)
+	legacy := shopState{
+		Products: map[string]map[string]any{
+			"p-old": {"id": "p-old", "title": "Datos anteriores", "stock": float64(7)},
+		},
+		Orders: map[string]map[string]any{
+			"o-old": {"id": "o-old", "status": "placed"},
+		},
+		Chats: map[string][]map[string]any{
+			"thread-old": {{"id": "m-old", "text": "Conservar"}},
+		},
+		VerP: map[string]uint64{"p-old": 3},
+		VerO: map[string]uint64{"o-old": 1},
+	}
+	original, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacyPath, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	first, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := first.Products["p-old"]["title"]; got != "Datos anteriores" {
+		t.Fatalf("imported product title = %v", got)
+	}
+	if got := first.Products["p-old"]["stock"]; got != float64(7) {
+		t.Fatalf("imported stock = %v", got)
+	}
+	if got := first.VerP["p-old"]; got != 3 {
+		t.Fatalf("imported product version = %d, want 3", got)
+	}
+	if got := first.entity.Snapshot().Version; got != 1 {
+		t.Fatalf("PER version after one-time import = %d, want 1", got)
+	}
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	preserved, err := os.ReadFile(legacyPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(preserved) != string(original) {
+		t.Fatal("legacy JSON source was modified during migration")
+	}
+
+	second, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	if got := second.entity.Snapshot().Version; got != 1 {
+		t.Fatalf("PER version after restart = %d, want 1 (no duplicate import)", got)
+	}
+	if got := second.Products["p-old"]["title"]; got != "Datos anteriores" {
+		t.Fatalf("recovered imported product title = %v", got)
+	}
+}
+
+func TestInvalidLegacyJSONFailsWithoutCreatingPartialEntity(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("PER_DATA_DIR", root+"/per-store")
+	legacyPath := root + "/legacy.json"
+	t.Setenv("LATATI_LEGACY_JSON_PATH", legacyPath)
+	if err := os.WriteFile(legacyPath, []byte("{invalid"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(); err == nil {
+		t.Fatal("expected invalid legacy JSON to stop startup")
 	}
 }
