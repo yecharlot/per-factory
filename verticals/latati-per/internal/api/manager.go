@@ -11,6 +11,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"os"
 	"path"
 	"strconv"
 	"strings"
@@ -30,11 +31,10 @@ func (s *Server) managerLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	token, err := issueManagerToken(time.Now().Add(managerSessionTTL))
 	if err != nil { http.Error(w, "authentication unavailable", http.StatusServiceUnavailable); return }
-	_ = s.Store.WithLock(func() error { return nil })
 	writeJSON(w, map[string]any{"ok": true, "token": token, "expires_in": int(managerSessionTTL.Seconds()), "profile": s.profileSnapshot()})
 }
 
-func env(key string) string { return strings.TrimSpace(getenv(key)) }
+func env(key string) string { return strings.TrimSpace(os.Getenv(key)) }
 
 func issueManagerToken(exp time.Time) (string, error) {
 	key := []byte(env("LATATI_ADMIN_TOKEN"))
@@ -205,3 +205,16 @@ func decodeBody(w http.ResponseWriter,r *http.Request,dst any,max int64) error {
 	return json.NewDecoder(http.MaxBytesReader(w,r.Body,max)).Decode(dst)
 }
 func cloneMap(src map[string]any) map[string]any { if src==nil{return nil}; dst:=make(map[string]any,len(src)); for k,v:=range src { dst[k]=v }; return dst }
+
+func (s *Server) managerProductRouter(w http.ResponseWriter,r *http.Request) {
+	if strings.HasSuffix(strings.TrimSuffix(r.URL.Path,"/"),"/photo") { s.managerPhoto(w,r); return }
+	s.managerProductAction(w,r)
+}
+
+func (s *Server) events(w http.ResponseWriter,r *http.Request) {
+	if r.Method!=http.MethodGet { http.Error(w,"GET only",405); return }
+	w.Header().Set("Content-Type","text/event-stream"); w.Header().Set("Cache-Control","no-cache"); w.Header().Set("Connection","keep-alive")
+	flusher,ok:=w.(http.Flusher); if !ok { http.Error(w,"stream unsupported",500); return }
+	_,_=fmt.Fprint(w,"event: latati_hello\ndata: {}\n\nevent: hello\ndata: {}\n\n"); flusher.Flush()
+	<-r.Context().Done()
+}
