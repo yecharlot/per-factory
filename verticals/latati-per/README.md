@@ -47,6 +47,33 @@ go run ./cmd/server
 
 No abras un mismo directorio Pebble desde dos procesos simultáneamente. El directorio PER debe residir en almacenamiento persistente y protegido.
 
+## Backup y restauración PER
+
+La gestión dispone de **Descargar respaldo PER**, que solicita `GET /api/latati/gestor/backup` con la sesión HMAC de gestión. El endpoint exporta el almacén lógico completo mediante `IPFSStore.ExportBackup`, devuelve un archivo JSON con manifiesto SHA-256 y evita el almacenamiento en caché. No expone una ruta pública ni acepta descargas sin autenticación.
+
+El archivo contiene el historial causal y el outbox, además de los datos de tienda y fotos. Trátalo como información sensible: cifra la copia fuera del servidor, restringe el acceso y conserva al menos una copia fuera del disco de ejecución.
+
+### Restaurar una copia
+
+La restauración es una operación **offline**, no una ruta HTTP. Detén primero el servidor La Tati y ejecuta:
+
+```bash
+cd verticals/latati-per
+go run ./cmd/restore -backup /ruta/segura/latati-per-backup.json -target "$PER_STORE_DIR"
+```
+
+Si `PER_STORE_DIR` no está definido, el comando usa la misma ruta por defecto que el servidor (`PER_DATA_DIR/per` o `data/per`). El comando:
+
+1. Crea un directorio de staging junto al destino.
+2. Llama a `IPFSStore.RestoreBackup` y verifica el archivo, los CID, la historia y el outbox.
+3. Recupera el RootCID `root:latati:shop:default` y valida el agregado de tienda.
+4. Sustituye el directorio de destino mediante renombrado atómico.
+5. Conserva el almacén anterior como `<PER_STORE_DIR>.pre-restore-<timestamp>` para rollback manual.
+
+El staging debe estar en el mismo filesystem que el destino (el comando lo crea en su directorio padre). No ejecutes la restauración mientras el servidor u otro proceso mantenga abierto el almacén Pebble. No borres el directorio `.pre-restore-*` hasta verificar la tienda restaurada y conservar una copia de seguridad independiente.
+
+Pruebas de integración cubren descarga autenticada, restauración de productos/pedidos, validación del agregado y conservación del almacén previo. La descarga no implica que exista una copia externa: la custodia y la transferencia fuera del servidor son responsabilidad operativa.
+
 ## Estado
 
 La lógica principal de gestión y cliente está en construcción y ya tiene cobertura de pruebas de integración PER. No declarar todavía paridad total ni release productivo: falta completar y probar el contrato de pedidos/estados contra todos los caminos de la UI, publicación de eventos SSE en tiempo real, reglas de expiración/retención, límites de archivos, recuperación ante fallos y pruebas end-to-end de ambos frontends.
