@@ -152,6 +152,7 @@ input,textarea,select{width:100%;background:#120a14;border:1px solid var(--line)
   <button type="button" data-v="chat"><span id="iChat"></span>Chat<span class="badge-n" id="badgeChat">0</span></button>
   <button type="button" data-v="cfg"><span id="iCfg"></span>Perfil</button>
 </nav>
+<button type="button" id="btnPerBackup" style="display:none;position:fixed;right:16px;bottom:76px;z-index:40;border:0;border-radius:999px;padding:12px 16px;background:#d6b66d;color:#1b1b1b;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25)">Descargar respaldo PER</button>
 <button type="button" class="pwa-install" id="btnPwaInstall" aria-label="Instalar app">⬇ Instala App</button>
 <div class="toast" id="toast"></div>
 <script>
@@ -298,7 +299,7 @@ function detectTenant(){
           API = base;
           window.LATATI_EDGE_API = base;
           try{ localStorage.setItem('latati_api_base', base) }catch(e){}
-          token = d.token; localStorage.setItem(TK, token);
+          token = d.token; localStorage.setItem(TK, token); if($('btnPerBackup')) $('btnPerBackup').style.display='block';
           if(d.profile) applyTheme(d.profile);
           $('who').textContent = ((d.profile&&d.profile.name)||'Gestora')+' · prisma-tec';
           show('prods'); loadProds(); loadOrders(); loadInterests();
@@ -689,6 +690,26 @@ var d=await(await fetch(API+'/gestor/profile',{method:'POST',headers:H(1),body:J
       if(v==='cfg')loadCfg();
     };
   });
+
+  if($('btnPerBackup')){
+    $('btnPerBackup').onclick=async function(){
+      if(!authed()){toast('Inicia sesión para crear el respaldo');return}
+      var button=$('btnPerBackup'); button.disabled=true; button.textContent='Preparando respaldo…';
+      try{
+        var response=await fetch(API+'/gestor/backup',{method:'GET',headers:H(false),cache:'no-store',credentials:'omit'});
+        if(!response.ok) throw new Error(response.status===401?'Sesión expirada':'No se pudo crear el respaldo');
+        var blob=await response.blob();
+        var url=URL.createObjectURL(blob);
+        var link=document.createElement('a');
+        link.href=url;
+        link.download='latati-per-backup-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function(){URL.revokeObjectURL(url)},1000);
+        toast('Respaldo PER descargado');
+      }catch(error){toast(error&&error.message?error.message:'Error al crear respaldo')}
+      finally{button.disabled=false;button.textContent='Descargar respaldo PER'}
+    };
+  }
 
   function sameTenant(ev){
     try{
