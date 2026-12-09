@@ -4,113 +4,103 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>PER Factory Studio</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
 <style>
-:root{--bg:#070b14;--panel:#111827;--line:#1f2937;--tx:#e5e7eb;--mu:#9ca3af;--ac:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+:root{--bg:#070b14;--panel:#111827;--line:#1f2937;--tx:#e5e7eb;--mu:#9ca3af;--ac:#38bdf8;--ok:#34d399;--warn:#fbbf24}
 *{box-sizing:border-box}
 body{margin:0;font-family:ui-sans-serif,system-ui,sans-serif;background:var(--bg);color:var(--tx)}
 header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:#0b1220;gap:12px;flex-wrap:wrap}
 header h1{font-size:15px;margin:0}
-.tabs{display:flex;gap:6px}
-.tabs button{width:auto;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1220;color:var(--tx);cursor:pointer;font-weight:700}
+.tabs button{width:auto;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1220;color:var(--tx);cursor:pointer;font-weight:700;margin-right:6px}
 .tabs button.active{background:var(--ac);color:#0c4a6e;border-color:transparent}
-.layout{display:grid;grid-template-columns:300px 1fr 340px;min-height:calc(100vh - 52px)}
+.layout{display:grid;grid-template-columns:340px 1fr 320px;min-height:calc(100vh - 52px)}
 @media(max-width:1100px){.layout{grid-template-columns:1fr}}
 aside,main,section.side{padding:14px;overflow:auto}
 aside{border-right:1px solid var(--line)}
 section.side{border-left:1px solid var(--line);background:#0a101c}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:0 0 10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-label{display:block;font-size:11px;color:var(--mu);margin:8px 0 4px}
-input,select,textarea,button{width:100%;padding:9px 10px;border-radius:8px;border:1px solid #243044;background:#0b1220;color:var(--tx);font:inherit}
-textarea{min-height:80px;font-family:ui-monospace,monospace;font-size:12px}
-button{cursor:pointer;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.tpl{padding:10px;border-radius:10px;border:1px solid var(--line);margin-bottom:8px}
+.tpl.active{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.tpl strong{display:block}
+.tpl span{color:var(--mu);font-size:12px}
+.tpl .actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+button{padding:9px 10px;border-radius:8px;border:1px solid #243044;background:#0b1220;color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
 button.primary{background:var(--ac);color:#082f49;border:none}
 button.ok{background:var(--ok);color:#064e3b;border:none}
-button.warn{background:var(--warn);color:#78350f;border:none}
 button.ghost{background:transparent}
-.tpl,.app-row{padding:10px;border-radius:10px;border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
-.tpl:hover,.tpl.active,.app-row:hover{border-color:var(--ac)}
-.tpl strong,.app-row strong{display:block}
-.tpl span,.app-row span{color:var(--mu);font-size:12px}
-.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.badge{font-size:10px;padding:2px 6px;border-radius:999px;background:#1e293b}
-.badge.on{background:#064e3b;color:#a7f3d0}
-.badge.off{background:#3f1d1d;color:#fecaca}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.entity{border:1px dashed #334155;border-radius:10px;padding:10px;margin:8px 0}
-pre{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;max-height:36vh;overflow:auto}
+label{display:block;font-size:11px;color:var(--mu);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border-radius:8px;border:1px solid #243044;background:#0b1220;color:var(--tx)}
+textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:12px}
+pre{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;white-space:pre-wrap;max-height:40vh;overflow:auto}
 .hidden{display:none}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.actions button{width:auto}
-a.prod{color:var(--ac);font-weight:700}
+.badge{font-size:10px;padding:2px 6px;border-radius:999px;background:#1e293b;margin-right:4px}
+.badge.on{background:#064e3b;color:#a7f3d0}
+.app-row{margin-bottom:10px}
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>PER Factory Studio</h1>
-    <div style="color:var(--mu);font-size:12px">Plantillas PER · generar · desplegar · URL producción</div>
+    <div style="color:var(--mu);font-size:12px">Verticales completos · persistencia · generar · (deploy opcional)</div>
   </div>
   <div class="tabs">
-    <button type="button" class="active" data-tab="design" onclick="showTab('design')">Diseño</button>
+    <button type="button" class="active" data-tab="design" onclick="showTab('design')">Verticales</button>
     <button type="button" data-tab="apps" onclick="showTab('apps')">Apps generadas</button>
   </div>
 </header>
 
 <div id="tab-design" class="layout">
   <aside>
-    <h2>Plantillas</h2>
+    <h2>Plantillas / verticales (completos)</h2>
+    <p style="color:var(--mu);font-size:12px;margin:0 0 10px">Clic en <b>Cargar</b> revisa el YAML. <b>Instalar completo</b> genera backend+frontend+persistencia en <code>output/</code>.</p>
     <div id="tplList"></div>
-    <div class="card">
-      <h2>App</h2>
-      <label>Nombre</label>
-      <input id="appName" value="mi-vertical"/>
-      <label>Kind</label>
-      <select id="appKind"><option>fullstack</option><option>backend</option><option>frontend</option></select>
-      <label>Descripción</label>
-      <input id="appDesc" value="Vertical PER"/>
-      <label>Tema</label>
-      <select id="theme"><option>slate</option><option>indigo</option><option>violet</option></select>
-    </div>
-    <div class="card">
-      <h2>Roles JSON</h2>
-      <textarea id="roles">{"operator":["item.write","item.read"],"viewer":["item.read"]}</textarea>
-    </div>
   </aside>
   <main>
-    <div class="actions">
-      <button type="button" class="primary" onclick="addEntity()">+ Entidad</button>
-      <button type="button" class="ghost" onclick="buildYaml()">YAML</button>
-      <button type="button" class="ok" onclick="generate()">Generar app</button>
-      <button type="button" class="ghost" onclick="downloadYaml()">Descargar YAML</button>
+    <div class="card">
+      <h2>Vertical seleccionado</h2>
+      <label>Nombre app / carpeta output</label>
+      <input id="appName" value=""/>
+      <label>Kind</label>
+      <select id="appKind"><option>fullstack</option><option>backend</option><option>frontend</option></select>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="ok" id="btnInstall" onclick="installSelected()">Instalar vertical completo</button>
+        <button type="button" class="primary" onclick="generateFromYaml()">Regenerar desde YAML</button>
+        <button type="button" class="ghost" onclick="downloadYaml()">Descargar YAML</button>
+      </div>
     </div>
-    <h2>Entidades</h2>
-    <div id="entities"></div>
+    <div class="card">
+      <h2>Qué incluye un vertical completo</h2>
+      <ul style="color:var(--mu);font-size:13px;line-height:1.5;margin:0;padding-left:18px">
+        <li>Backend Go: auth por roles, transiciones, invariantes, <code>expected_version</code></li>
+        <li>Persistencia en disco: <code>data/per-store.json</code> (sobrevive reinicios)</li>
+        <li>Frontend workbench en <code>/app/</code></li>
+        <li><code>render.yaml</code> listo para cuando tú despliegues</li>
+      </ul>
+    </div>
   </main>
   <section class="side">
-    <h2>YAML</h2>
-    <pre id="yamlOut"></pre>
+    <h2>YAML del vertical</h2>
+    <pre id="yamlOut">Selecciona un vertical…</pre>
     <h2>Log</h2>
-    <pre id="log">Listo.</pre>
+    <pre id="log">Studio v2 · todos los verticales cargados desde /presets</pre>
   </section>
 </div>
 
-<div id="tab-apps" class="hidden" style="padding:16px;max-width:1100px;margin:0 auto">
-  <div class="actions" style="margin-bottom:12px">
-    <button type="button" class="primary" onclick="refreshApps()">Actualizar lista</button>
-  </div>
-  <div id="appsList"></div>
-  <pre id="deployLog" style="margin-top:12px">Selecciona una app para desplegar en Render.</pre>
+<div id="tab-apps" class="hidden" style="padding:16px;max-width:1000px;margin:0 auto">
+  <button type="button" class="primary" onclick="refreshApps()">Actualizar lista</button>
+  <div id="appsList" style="margin-top:12px"></div>
+  <pre id="deployLog" style="margin-top:12px">Deploy es opcional (tú lo lanzas).</pre>
 </div>
 
 <script>
 const VERTICALS = [
-  {id:'blank', name:'En blanco', desc:'Desde cero', file:null},
-  {id:'inventario.yaml', name:'Inventario WMS', desc:'stock receive/dispatch', file:'/presets/inventario.yaml'},
-  {id:'valesplus.yaml', name:'ValesPlus', desc:'vales gestor/negocio', file:'/presets/valesplus.yaml'},
-  {id:'latati-catalog.yaml', name:'La Tati', desc:'catálogo + pedidos', file:'/presets/latati-catalog.yaml'},
-  {id:'nexo-home.yaml', name:'NEXO', desc:'servicios del hogar', file:'/presets/nexo-home.yaml'},
-  {id:'pagos-campo.yaml', name:'Pagos campo', desc:'órdenes de pago', file:'/presets/pagos-campo.yaml'},
+  {id:'inventario.yaml', name:'Inventario WMS', desc:'stock · receive/dispatch · persistente', file:'/presets/inventario.yaml'},
+  {id:'valesplus.yaml', name:'ValesPlus', desc:'vales gestor/negocio completos', file:'/presets/valesplus.yaml'},
+  {id:'latati-catalog.yaml', name:'La Tati', desc:'productos + pedidos', file:'/presets/latati-catalog.yaml'},
+  {id:'nexo-home.yaml', name:'NEXO hogar', desc:'jobs open/accept/complete', file:'/presets/nexo-home.yaml'},
+  {id:'pagos-campo.yaml', name:'Pagos campo', desc:'órdenes de pago de campo', file:'/presets/pagos-campo.yaml'},
   {id:'ventasplus.yaml', name:'VentasPlus', desc:'ofertas del gestor', file:'/presets/ventasplus.yaml'},
   {id:'vero-identity.yaml', name:'Vero Identity', desc:'perfil + catálogo', file:'/presets/vero-identity.yaml'},
   {id:'wallet-light.yaml', name:'Wallet Light', desc:'saldo credit/debit', file:'/presets/wallet-light.yaml'},
@@ -118,132 +108,124 @@ const VERTICALS = [
   {id:'alset-sales-hub.yaml', name:'Alset Sales Hub', desc:'productos · clientes · ventas', file:'/presets/alset-sales-hub.yaml'},
   {id:'alset-streaming-hub.yaml', name:'Alset Streaming Hub', desc:'salas · sesiones live', file:'/presets/alset-streaming-hub.yaml'},
   {id:'landing-saas.yaml', name:'Landing SaaS', desc:'frontend marketing', file:'/presets/landing-saas.yaml'},
+  {id:'blank', name:'En blanco', desc:'diseño manual mínimo', file:null},
 ];
-let entities = [];
 
+let selectedPreset = null;
+
+function log(m){ document.getElementById('log').textContent = m; }
 function showTab(id){
   document.getElementById('tab-design').classList.toggle('hidden', id!=='design');
   document.getElementById('tab-apps').classList.toggle('hidden', id!=='apps');
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab===id));
   if(id==='apps') refreshApps();
 }
-function log(m){ document.getElementById('log').textContent = m; }
 
 function renderTplList(){
-  document.getElementById('tplList').innerHTML = VERTICALS.map(v =>
-    `<div class="tpl" data-id="${v.id}" onclick="loadPreset('${v.id}')"><strong>${v.name}</strong><span>${v.desc}</span></div>`
-  ).join('');
+  document.getElementById('tplList').innerHTML = VERTICALS.map(v => `
+    <div class="tpl" data-id="${v.id}" id="tpl-${v.id}">
+      <strong>${v.name}</strong>
+      <span>${v.desc}</span>
+      <div class="actions">
+        <button type="button" class="ghost" onclick="loadPreset('${v.id}')">Cargar</button>
+        ${v.file ? `<button type="button" class="ok" onclick="installPreset('${v.id}')">Instalar completo</button>` : ''}
+      </div>
+    </div>`).join('');
 }
 
 async function loadPreset(id){
+  selectedPreset = id;
   document.querySelectorAll('.tpl').forEach(t => t.classList.toggle('active', t.dataset.id===id));
   const v = VERTICALS.find(x => x.id===id);
-  if(!v?.file){ entities=[defaultEntity()]; document.getElementById('appName').value='mi-vertical'; buildYaml(); log('En blanco'); return; }
-  const text = await (await fetch(v.file)).text();
+  if(!v) return;
+  if(!v.file){
+    document.getElementById('appName').value = 'mi-vertical';
+    document.getElementById('yamlOut').textContent = '# diseña manualmente o parte de otro preset';
+    log('Vertical en blanco (sin YAML de dominio).');
+    return;
+  }
+  const r = await fetch(v.file + '?t=' + Date.now());
+  if(!r.ok){ log('No se pudo cargar preset: HTTP '+r.status+' '+v.file); return; }
+  const text = await r.text();
   document.getElementById('yamlOut').textContent = text;
   const name = (text.match(/name:\s*(\S+)/)||[])[1];
   if(name) document.getElementById('appName').value = name;
   const kind = (text.match(/kind:\s*(\S+)/)||[])[1];
   if(kind) document.getElementById('appKind').value = kind;
-  // Keep entity editor usable
-  entities = entities.length? entities : [defaultEntity()];
-  renderEntities();
-  log('Preset cargado: '+v.name+' (YAML listo para generar)');
+  log('Cargado vertical completo: '+v.name+' ('+v.file+')\nPulsa «Instalar completo» para generar backend+UI+persistencia.');
 }
 
-function defaultEntity(){
-  return {name:'Item',package:'item',memory:'sku,quantity',capabilities:'item.write,item.read',
-    transitions:[{name:'Receive',capability:'item.write',delta:'positive'},{name:'Dispatch',capability:'item.write',delta:'negative'}],
-    invariants:'quantity_non_negative'};
-}
-function addEntity(){ entities.push(defaultEntity()); renderEntities(); buildYaml(); }
-function renderEntities(){
-  document.getElementById('entities').innerHTML = entities.map((e,i)=>`
-    <div class="entity card">
-      <div class="row">
-        <div><label>Name</label><input value="${e.name}" oninput="entities[${i}].name=this.value;buildYaml()"/></div>
-        <div><label>Package</label><input value="${e.package}" oninput="entities[${i}].package=this.value;buildYaml()"/></div>
-      </div>
-      <label>Memory</label><input value="${e.memory}" oninput="entities[${i}].memory=this.value;buildYaml()"/>
-      <label>Capabilities</label><input value="${e.capabilities}" oninput="entities[${i}].capabilities=this.value;buildYaml()"/>
-      <label>Invariants</label><input value="${e.invariants}" oninput="entities[${i}].invariants=this.value;buildYaml()"/>
-      <label>Transitions JSON</label>
-      <textarea oninput="try{entities[${i}].transitions=JSON.parse(this.value);buildYaml()}catch(_){}">${JSON.stringify(e.transitions)}</textarea>
-      <button type="button" class="ghost" onclick="entities.splice(${i},1);renderEntities();buildYaml()">Eliminar</button>
-    </div>`).join('');
-}
-function splitCsv(s){return (s||'').split(',').map(x=>x.trim()).filter(Boolean)}
-function buildYaml(){
-  // If yamlOut was loaded from preset and user didn't touch entities much, prefer yamlOut when generating from preset.
-  let roles; try{roles=JSON.parse(document.getElementById('roles').value||'{}')}catch{log('Roles JSON inválido');return}
-  const name=document.getElementById('appName').value.trim()||'app';
-  const kind=document.getElementById('appKind').value;
-  const desc=document.getElementById('appDesc').value;
-  const theme=document.getElementById('theme').value;
-  let y=`app:\n  name: ${name}\n  kind: ${kind}\n  module: github.com/yecharlot/per-app-${name}\n  description: ${JSON.stringify(desc)}\n\nauth:\n  mode: dev-token\n  roles:\n`;
-  for(const [role,caps] of Object.entries(roles)){ y+=`    ${role}:\n`; (caps||[]).forEach(c=>y+=`      - ${c}\n`); }
-  y+=`\nentities:\n`;
-  entities.forEach(e=>{
-    y+=`  - name: ${e.name}\n    package: ${e.package}\n    memory: [${splitCsv(e.memory).join(', ')}]\n    capabilities: [${splitCsv(e.capabilities).join(', ')}]\n    transitions:\n`;
-    (e.transitions||[]).forEach(t=>{
-      y+=`      - name: ${t.name}\n        capability: ${t.capability||''}\n`;
-      if(t.to) y+=`        to: ${t.to}\n`;
-      if(t.from) y+=`        from: [${[].concat(t.from).join(', ')}]\n`;
-      if(t.delta) y+=`        delta: ${t.delta}\n`;
-    });
-    y+=`    invariants: [${splitCsv(e.invariants).join(', ')}]\n`;
+async function installPreset(id){
+  await loadPreset(id);
+  const v = VERTICALS.find(x => x.id===id);
+  if(!v?.file){ log('Este preset no se puede instalar'); return; }
+  const outName = document.getElementById('appName').value || id.replace('.yaml','');
+  log('Instalando vertical completo «'+v.name+'» → output/'+outName+' …');
+  const r = await fetch('/api/generate-preset', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ preset: id, name: outName })
   });
-  y+=`\nfrontend:\n  theme: ${theme}\n  pages:\n    - type: landing\n      title: ${name}\n      tagline: ${JSON.stringify(desc)}\n    - type: entity_console\n      entity: ${entities[0]?entities[0].name:'Item'}\n`;
-  document.getElementById('yamlOut').textContent=y; return y;
+  const t = await r.text();
+  log((r.ok?'OK ':'ERROR ')+r.status+'\n'+t+'\n\nLuego: cd output/'+outName+' && go run ./cmd/server');
+  if(r.ok) showTab('apps');
 }
-function downloadYaml(){const y=document.getElementById('yamlOut').textContent||buildYaml(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([y],{type:'text/yaml'})); a.download=(document.getElementById('appName').value||'domain')+'.yaml'; a.click()}
-async function generate(){
-  // Use current YAML panel (preset or built)
-  let yaml = document.getElementById('yamlOut').textContent.trim();
-  if(!yaml) yaml = buildYaml();
-  log('Generando…');
-  const r = await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({yaml,outName:document.getElementById('appName').value||'app'})});
-  log(r.status+' '+await r.text());
+
+async function installSelected(){
+  if(!selectedPreset){ log('Selecciona/carga un vertical primero'); return; }
+  return installPreset(selectedPreset);
 }
-async function generatePreset(preset){
-  const r = await fetch('/api/generate-preset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preset})});
-  log(await r.text());
-  refreshApps();
+
+async function generateFromYaml(){
+  const yaml = document.getElementById('yamlOut').textContent.trim();
+  if(!yaml || yaml.startsWith('Selecciona') || yaml.startsWith('#')){ log('No hay YAML de vertical cargado'); return; }
+  const outName = document.getElementById('appName').value || 'app';
+  log('Regenerando desde YAML → output/'+outName);
+  const r = await fetch('/api/generate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ yaml, outName })
+  });
+  log(r.status+'\n'+await r.text());
+}
+
+function downloadYaml(){
+  const y = document.getElementById('yamlOut').textContent;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([y],{type:'text/yaml'}));
+  a.download = (document.getElementById('appName').value||'domain')+'.yaml';
+  a.click();
 }
 
 async function refreshApps(){
   const apps = await (await fetch('/api/apps')).json();
   const el = document.getElementById('appsList');
-  if(!apps?.length){ el.innerHTML = '<div class="card">No hay apps en output/. Genera una desde Diseño.</div>'; return; }
+  if(!apps?.length){ el.innerHTML = '<div class="card">No hay apps en output/.</div>'; return; }
   el.innerHTML = apps.map(a => `
-    <div class="app-row card">
+    <div class="card app-row">
       <strong>${a.name}</strong>
-      <span>${a.module||''}</span>
-      <div class="badges">
-        <span class="badge ${a.has_server?'on':'off'}">backend</span>
-        <span class="badge ${a.has_web?'on':'off'}">frontend</span>
-        <span class="badge ${a.has_render?'on':'off'}">render.yaml</span>
-        ${a.deploy_url?`<span class="badge on">desplegada</span>`:''}
+      <div style="margin:6px 0">
+        <span class="badge ${a.has_server?'on':''}">backend</span>
+        <span class="badge ${a.has_web?'on':''}">frontend</span>
+        <span class="badge ${a.has_render?'on':''}">render.yaml</span>
       </div>
-      ${a.deploy_url?`<p>Producción: <a class="prod" href="${a.deploy_url}" target="_blank" rel="noopener">${a.deploy_url}</a></p>`:''}
-      <div class="actions">
-        <button type="button" class="ok" onclick="deployApp('${a.name}')">Desplegar / actualizar en Render</button>
-        ${a.deploy_url?`<button type="button" class="primary" onclick="window.open('${a.deploy_url}','_blank')">Abrir producción</button>`:''}
-        ${a.has_web&&a.deploy_url?`<button type="button" class="ghost" onclick="window.open('${a.deploy_url}/app/','_blank')">Abrir /app</button>`:''}
+      <code style="color:var(--mu);font-size:12px">cd output/${a.name} && go run ./cmd/server</code>
+      ${a.deploy_url?`<p><a href="${a.deploy_url}" target="_blank">${a.deploy_url}</a></p>`:''}
+      <div style="margin-top:8px">
+        <button type="button" class="ghost" onclick="deployApp('${a.name}')">Desplegar (opcional)</button>
       </div>
     </div>`).join('');
 }
+
 async function deployApp(name){
   const logEl = document.getElementById('deployLog');
-  logEl.textContent = 'Desplegando '+name+'… (necesita RENDER_API_KEY en el Studio y el código en GitHub)';
+  logEl.textContent = 'Deploy opcional de '+name+'…';
   const r = await fetch('/api/deploy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-  const t = await r.text();
-  logEl.textContent = r.status+'\n'+t;
+  logEl.textContent = r.status+'\n'+await r.text();
   refreshApps();
 }
 
-entities=[defaultEntity()];
-renderTplList(); renderEntities(); buildYaml();
+renderTplList();
+loadPreset('valesplus.yaml');
 </script>
 </body>
 </html>

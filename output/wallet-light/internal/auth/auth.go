@@ -22,9 +22,9 @@ type errString string
 func (e errString) Error() string { return string(e) }
 
 var RoleCapabilities = map[string][]string{
-		"admin": {"*"},
 		"holder": {"wallet.read", "wallet.transfer"},
 		"cashier": {"wallet.read", "wallet.credit", "wallet.debit"},
+		"admin": {"*"},
 }
 
 func ActorFromRequest(r *http.Request) (string, error) {
