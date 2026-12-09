@@ -2,6 +2,7 @@ package perruntime
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	per "github.com/yecharlot/PrismaTec-PER/runtime"
@@ -102,16 +103,41 @@ func TestPERRejectsUnauthenticatedActor(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected PER to reject an unauthenticated actor")
 	}
-	if got := r.EntityMustNotChange(t, identity.RootCID); got != 0 {
+	entity, err := r.Entity(identity.RootCID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := entity.Snapshot().Version; got != 0 {
 		t.Fatalf("entity version after rejected proposal = %d, want 0", got)
 	}
 }
 
-func (r *Runtime) EntityMustNotChange(t *testing.T, root per.RootCID) uint64 {
-	t.Helper()
-	entity, err := r.Entity(root)
+func TestPERRejectsAuthenticatedActorWithoutCapability(t *testing.T) {
+	ctx := context.Background()
+	r, err := Open(t.TempDir() + "/organisms")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return entity.Snapshot().Version
+	defer r.Close()
+
+	identity := per.Identity{RootCID: "root:test:no-capability", NodeID: "node:test"}
+	_, err = r.OpenEntity(ctx, identity, "owner", nil, []string{"owner", "viewer"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = r.Propose(ctx, identity.RootCID, per.TransitionRequest{
+		ID: "transition:no-capability", ActorID: "viewer",
+		Capability: "write", ExpectedVersion: 0,
+		Operation: setValue{key: "x", value: "y"},
+	})
+	if !errors.Is(err, per.ErrUnauthorized) {
+		t.Fatalf("proposal error = %v, want %v", err, per.ErrUnauthorized)
+	}
+	entity, err := r.Entity(identity.RootCID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := entity.Snapshot().Version; got != 0 {
+		t.Fatalf("entity version after unauthorized proposal = %d, want 0", got)
+	}
 }
