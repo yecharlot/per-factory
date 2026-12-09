@@ -333,11 +333,33 @@ func writeJSON(w http.ResponseWriter, v any) {
 
 func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-LaTati-Thread")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+		origin := r.Header.Get("Origin")
+		allowed := false
+		if origin != "" {
+			for _, candidate := range strings.Split(os.Getenv("LATATI_ALLOWED_ORIGINS"), ",") {
+				if strings.TrimSpace(candidate) == origin {
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				if r.Method == http.MethodOptions {
+					http.Error(w, "origin not allowed", http.StatusForbidden)
+					return
+				}
+			} else {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Add("Vary", "Origin")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-LaTati-Thread, X-LaTati-Token")
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+			}
+		}
 		if r.Method == http.MethodOptions {
-			w.WriteHeader(204)
+			if origin != "" && !allowed {
+				http.Error(w, "origin not allowed", http.StatusForbidden)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		next.ServeHTTP(w, r)
