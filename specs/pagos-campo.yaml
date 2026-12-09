@@ -1,0 +1,75 @@
+app:
+  name: pagos-campo
+  kind: fullstack
+  module: github.com/yecharlot/per-app-pagos-campo
+  description: Ordenes de pago a agente de campo bajo PER
+
+auth:
+  mode: dev-token
+  roles:
+    operator:
+      - order.create
+      - order.assign
+      - order.read
+    field_agent:
+      - order.confirm_delivery
+      - order.read
+    admin:
+      - order.create
+      - order.assign
+      - order.confirm_delivery
+      - order.cancel
+      - order.read
+
+entities:
+  - name: PaymentOrder
+    package: order
+    memory:
+      - status
+      - amount
+      - currency
+      - agent_id
+      - beneficiary
+    capabilities:
+      - order.create
+      - order.assign
+      - order.confirm_delivery
+      - order.cancel
+      - order.read
+    transitions:
+      - name: Create
+        capability: order.create
+        to: created
+      - name: AssignAgent
+        capability: order.assign
+        from: [created]
+        to: assigned
+      - name: ConfirmPaid
+        capability: order.confirm_delivery
+        from: [assigned]
+        to: paid
+      - name: Cancel
+        capability: order.cancel
+        from: [created, assigned]
+        to: cancelled
+    invariants:
+      - amount_positive
+      - no_double_pay
+      - legal_status_edge
+
+ai_modules:
+  - name: order_assistant
+    role: proposer
+    can_suggest: [AssignAgent]
+    cannot_commit: true
+
+frontend:
+  theme: indigo
+  pages:
+    - type: landing
+      title: Pagos de campo
+      tagline: Ordenes con autoridad y evidencia
+    - type: dashboard
+      title: Panel de ordenes
+    - type: entity_console
+      entity: PaymentOrder

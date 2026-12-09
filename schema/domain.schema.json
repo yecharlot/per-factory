@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PER Domain Spec",
+  "type": "object",
+  "required": ["app", "entities"],
+  "properties": {
+    "app": {
+      "type": "object",
+      "required": ["name", "kind"],
+      "properties": {
+        "name": { "type": "string" },
+        "kind": { "enum": ["backend", "frontend", "fullstack"] },
+        "module": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "mode": { "enum": ["dev-token", "jwt"] },
+        "roles": { "type": "object" }
+      }
+    },
+    "entities": { "type": "array" },
+    "ai_modules": { "type": "array" },
+    "frontend": {
+      "type": "object",
+      "properties": {
+        "pages": { "type": "array" },
+        "theme": { "type": "string" }
+      }
+    }
+  }
+}

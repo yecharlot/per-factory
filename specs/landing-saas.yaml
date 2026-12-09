@@ -1,0 +1,21 @@
+app:
+  name: landing-saas
+  kind: frontend
+  module: github.com/yecharlot/per-app-landing-saas
+  description: Landing de producto (sin dominio PER obligatorio)
+
+auth:
+  mode: dev-token
+  roles: {}
+
+entities: []
+
+frontend:
+  theme: violet
+  pages:
+    - type: landing
+      title: PrismaTec PER Factory
+      tagline: Verticales con entidades que deciden
+      cta: Ver documentacion
+    - type: pricing
+      title: Planes

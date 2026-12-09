@@ -1,0 +1,62 @@
+app:
+  name: inventario
+  kind: fullstack
+  module: github.com/yecharlot/per-app-inventario
+  description: Vertical de inventario producto x almacen bajo PER
+
+auth:
+  mode: dev-token
+  roles:
+    clerk:
+      - inventory.write
+      - inventory.read
+    visitor:
+      - inventory.read
+    admin:
+      - inventory.write
+      - inventory.read
+      - inventory.adjust
+
+entities:
+  - name: InventoryItem
+    package: inventory
+    memory:
+      - product_id
+      - warehouse_id
+      - quantity
+    capabilities:
+      - inventory.read
+      - inventory.write
+      - inventory.adjust
+    transitions:
+      - name: Receive
+        capability: inventory.write
+        delta: positive
+      - name: Dispatch
+        capability: inventory.write
+        delta: negative
+      - name: Adjust
+        capability: inventory.adjust
+        delta: nonzero
+    invariants:
+      - quantity_non_negative
+      - product_and_warehouse_required
+
+ai_modules:
+  - name: stock_assistant
+    role: proposer
+    can_suggest:
+      - Receive
+      - Dispatch
+    cannot_commit: true
+
+frontend:
+  theme: slate
+  pages:
+    - type: dashboard
+      title: Inventario PER
+    - type: entity_console
+      entity: InventoryItem
+    - type: landing
+      title: Inventario confiable
+      tagline: Estado con reglas, no CRUD a ciegas
