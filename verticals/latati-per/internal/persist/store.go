@@ -100,7 +100,63 @@ func New() (*Store, error) {
 		_ = runtime.Close()
 		return nil, err
 	}
+	if entity.Snapshot().Version == 0 {
+		legacyPath := legacyJSONPath(dir)
+		if err := store.importLegacy(legacyPath); err != nil {
+			_ = runtime.Close()
+			return nil, err
+		}
+	}
 	return store, nil
+}
+
+func legacyJSONPath(perDataDir string) string {
+	if configured := os.Getenv("LATATI_LEGACY_JSON_PATH"); configured != "" {
+		return configured
+	}
+	candidate := filepath.Join(perDataDir, "latati-per.json")
+	if _, err := os.Stat(candidate); err == nil {
+		return candidate
+	}
+	return filepath.Join("data", "latati-per.json")
+}
+
+func (s *Store) importLegacy(path string) error {
+	encoded, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("latati: read legacy JSON store: %w", err)
+	}
+	var state shopState
+	if err := json.Unmarshal(encoded, &state); err != nil {
+		return fmt.Errorf("latati: decode legacy JSON store: %w", err)
+	}
+	if state.Products == nil {
+		state.Products = map[string]map[string]any{}
+	}
+	if state.Orders == nil {
+		state.Orders = map[string]map[string]any{}
+	}
+	if state.Chats == nil {
+		state.Chats = map[string][]map[string]any{}
+	}
+	if state.VerP == nil {
+		state.VerP = map[string]uint64{}
+	}
+	if state.VerO == nil {
+		state.VerO = map[string]uint64{}
+	}
+	if len(state.Products)+len(state.Orders)+len(state.Chats) == 0 {
+		return nil
+	}
+	s.Products, s.Orders, s.Chats = state.Products, state.Orders, state.Chats
+	s.VerP, s.VerO = state.VerP, state.VerO
+	if err := s.Save(); err != nil {
+		return fmt.Errorf("latati: import legacy JSON into PER: %w", err)
+	}
+	return nil
 }
 
 func emptyShopState() shopState {
