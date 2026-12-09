@@ -28,6 +28,10 @@ type Store struct {
 	Chats    map[string][]map[string]any `json:"chats"`
 	VerP     map[string]uint64          `json:"ver_products"`
 	VerO     map[string]uint64          `json:"ver_orders"`
+	Interests []map[string]any          `json:"interests"`
+	Profile map[string]any              `json:"profile"`
+	Photos map[string]string            `json:"photos"`
+	OrdersSeen bool                     `json:"orders_seen"`
 
 	runtime *per.IPFSStore
 	entity  *per.Entity
@@ -39,6 +43,10 @@ type shopState struct {
 	Chats    map[string][]map[string]any `json:"chats"`
 	VerP     map[string]uint64          `json:"ver_products"`
 	VerO     map[string]uint64          `json:"ver_orders"`
+	Interests []map[string]any          `json:"interests"`
+	Profile map[string]any              `json:"profile"`
+	Photos map[string]string            `json:"photos"`
+	OrdersSeen bool                     `json:"orders_seen"`
 }
 
 type serviceAuthenticator struct{}
@@ -151,11 +159,15 @@ func (s *Store) importLegacy(path string) error {
 	if state.VerO == nil {
 		state.VerO = map[string]uint64{}
 	}
+	if state.Interests == nil { state.Interests = []map[string]any{} }
+	if state.Profile == nil { state.Profile = map[string]any{} }
+	if state.Photos == nil { state.Photos = map[string]string{} }
 	if len(state.Products)+len(state.Orders)+len(state.Chats) == 0 {
 		return nil
 	}
 	s.Products, s.Orders, s.Chats = state.Products, state.Orders, state.Chats
 	s.VerP, s.VerO = state.VerP, state.VerO
+	s.Interests, s.Profile, s.Photos, s.OrdersSeen = state.Interests, state.Profile, state.Photos, state.OrdersSeen
 	if err := s.Save(); err != nil {
 		return fmt.Errorf("latati: import legacy JSON into PER: %w", err)
 	}
@@ -169,6 +181,9 @@ func emptyShopState() shopState {
 		Chats:    map[string][]map[string]any{},
 		VerP:     map[string]uint64{},
 		VerO:     map[string]uint64{},
+		Interests: []map[string]any{},
+		Profile: map[string]any{},
+		Photos: map[string]string{},
 	}
 }
 
@@ -200,6 +215,8 @@ func (s *Store) restore(snapshot per.Snapshot) error {
 	}
 	s.Products, s.Orders, s.Chats = state.Products, state.Orders, state.Chats
 	s.VerP, s.VerO = state.VerP, state.VerO
+	s.Interests, s.Profile, s.Photos, s.OrdersSeen = state.Interests, state.Profile, state.Photos, state.OrdersSeen
+	if s.Interests == nil { s.Interests = []map[string]any{} }; if s.Profile == nil { s.Profile = map[string]any{} }; if s.Photos == nil { s.Photos = map[string]string{} }
 	return nil
 }
 
@@ -215,6 +232,10 @@ func (s *Store) Save() error {
 		Chats:    s.Chats,
 		VerP:     s.VerP,
 		VerO:     s.VerO,
+		Interests: s.Interests,
+		Profile: s.Profile,
+		Photos: s.Photos,
+		OrdersSeen: s.OrdersSeen,
 	}
 	encoded, err := json.Marshal(state)
 	if err != nil {
