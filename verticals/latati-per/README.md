@@ -20,7 +20,7 @@ Las interfaces de tienda y gestión se conservan desde `yecharlot/Latati` y `yec
 - Productos: listado/creación/edición y acciones `soldout`, `restore`, `delete` (borrado lógico).
 - Fotos de producto: carga multipart en `/gestor/products/{id}/photo` y lectura pública en `/photo/{id}`.
 - Pedidos: carrito multi-producto con cálculo de líneas/total, moneda homogénea, validación de precio/disponibilidad y reserva de stock en una transición; cancelación libera el stock una sola vez. Estados: `requested → pending → ready → delivered`, con cancelación desde estados permitidos. La clientela solo puede cancelar su propio pedido mientras siga solicitado; listado global y administración requieren sesión.
-- Intereses: alta pública idempotente por combinación hilo/producto; gestión, marcado, borrado y limpieza protegidos.
+- Intereses: alta pública solo para productos no disponibles/sin precio, idempotente por combinación hilo/producto; gestión, marcado, borrado y limpieza protegidos.
 - Chat: lectura/escritura por hilo; el rol `gestor` solo se acepta con sesión válida, el resto de mensajes se registra como cliente. Listado de hilos y limpieza protegidos.
 - Perfil público y edición de gestión.
 - Marcado de pedidos vistos y reset confirmado de pedidos/chats/intereses.
