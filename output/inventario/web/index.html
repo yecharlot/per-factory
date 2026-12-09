@@ -24,43 +24,42 @@ pre { background:#0b1120; padding:12px; border-radius:8px; overflow:auto; font-s
 <body>
 <section class="panel" id="dashboard">
   <h2>Inventario PER</h2>
-  <p>App generada por PER Factory. Las mutaciones van como propuestas con <code>expected_version</code>.</p>
-</section><section class="panel" id="console">
-  <h2>Consola InventoryItem</h2>
+  <p>Mutaciones como propuestas con <code>expected_version</code>.</p>
+</section>
+<section class="panel" id="console">
+  <h2>Consola</h2>
   <label>API base</label>
   <input id="apiBase" value="" placeholder="https://tu-api.onrender.com" />
   <label>Entity id</label>
   <input id="entId" value="sku-1" />
   <label>Actor (Bearer)</label>
   <input id="actor" value="clerk" />
-  <button onclick="loadSnap()">GET snapshot</button>
+  <button type="button" onclick="loadSnap()">GET snapshot</button>
   <pre id="snap">{}</pre>
   <label>Transición</label>
   <select id="tx"><option value="receive">Receive</option><option value="dispatch">Dispatch</option><option value="adjust">Adjust</option></select>
   <label>Payload JSON</label>
   <textarea id="payload">{"quantity":"2"}</textarea>
-  <button onclick="propose()">POST proponer</button>
+  <button type="button" onclick="propose()">POST proponer</button>
   <pre id="out"></pre>
-</section><section class="hero">
+</section>
+<section class="hero">
   <h1>Inventario confiable</h1>
   <p class="tag">Estado con reglas, no CRUD a ciegas</p>
   <a class="cta" href="#console">Abrir consola</a>
 </section>
+
 <script>
+const entity = "inventory";
 const base = () => (document.getElementById('apiBase')?.value || location.origin).replace(/\/$/, '');
 async function loadSnap() {
   const id = document.getElementById('entId').value;
-  const entity = 'inventory_item';
   const r = await fetch(base() + '/api/' + entity + '/' + id);
   document.getElementById('snap').textContent = await r.text();
-  try {
-    const j = JSON.parse(document.getElementById('snap').textContent);
-    window.__ver = j.version || 0;
-  } catch {}
+  try { window.__ver = JSON.parse(document.getElementById('snap').textContent).version || 0; } catch {}
 }
 async function propose() {
   const id = document.getElementById('entId').value;
-  const entity = 'inventory_item';
   const tx = document.getElementById('tx').value;
   const actor = document.getElementById('actor').value;
   let payload = {};
@@ -69,10 +68,7 @@ async function propose() {
   }
   const r = await fetch(base() + '/api/' + entity + '/' + id + '/' + tx, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + actor,
-    },
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + actor },
     body: JSON.stringify({ expected_version: window.__ver || 0, payload }),
   });
   document.getElementById('out').textContent = r.status + ' ' + await r.text();

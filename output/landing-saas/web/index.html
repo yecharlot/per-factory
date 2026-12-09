@@ -26,26 +26,24 @@ pre { background:#0b1120; padding:12px; border-radius:8px; overflow:auto; font-s
   <h1>PrismaTec PER Factory</h1>
   <p class="tag">Verticales con entidades que deciden</p>
   <a class="cta" href="#console">Ver documentacion</a>
-</section><section class="card-grid" id="pricing">
-  <article class="card"><h3>Starter</h3><p>Dominio + API generados</p></article>
-  <article class="card"><h3>Pro</h3><p>Fullstack + auth roles</p></article>
+</section>
+<section class="card-grid" id="pricing">
+  <article class="card"><h3>Starter</h3><p>Dominio + API</p></article>
+  <article class="card"><h3>Pro</h3><p>Fullstack + roles</p></article>
   <article class="card"><h3>Factory</h3><p>IA proponente opcional</p></article>
 </section>
+
 <script>
+const entity = "entity";
 const base = () => (document.getElementById('apiBase')?.value || location.origin).replace(/\/$/, '');
 async function loadSnap() {
   const id = document.getElementById('entId').value;
-  const entity = 'entity';
   const r = await fetch(base() + '/api/' + entity + '/' + id);
   document.getElementById('snap').textContent = await r.text();
-  try {
-    const j = JSON.parse(document.getElementById('snap').textContent);
-    window.__ver = j.version || 0;
-  } catch {}
+  try { window.__ver = JSON.parse(document.getElementById('snap').textContent).version || 0; } catch {}
 }
 async function propose() {
   const id = document.getElementById('entId').value;
-  const entity = 'entity';
   const tx = document.getElementById('tx').value;
   const actor = document.getElementById('actor').value;
   let payload = {};
@@ -54,10 +52,7 @@ async function propose() {
   }
   const r = await fetch(base() + '/api/' + entity + '/' + id + '/' + tx, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + actor,
-    },
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + actor },
     body: JSON.stringify({ expected_version: window.__ver || 0, payload }),
   });
   document.getElementById('out').textContent = r.status + ' ' + await r.text();

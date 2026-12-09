@@ -5,8 +5,6 @@ import (
 	"sync"
 )
 
-// MemoryStore is a dev/prod-light stand-in until AtomicOutboxPersister from PER is wired.
-// Generated apps keep the same call shape so swapping to PrismaTec-PER is mechanical.
 type MemoryStore struct {
 	mu   sync.Mutex
 	Data map[string]map[string]string

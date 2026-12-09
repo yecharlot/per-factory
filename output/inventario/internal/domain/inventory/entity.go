@@ -8,9 +8,7 @@ import (
 	"github.com/yecharlot/per-app-inventario/internal/persist"
 )
 
-// InventoryItem — feature generada. Memoria: product_id, warehouse_id, quantity
-// Patrón PER: proponer transiciones; el store solo avanza si expected version coincide
-// e invariantes pasan. Sustituible por runtime PrismaTec-PER sin cambiar handlers.
+// InventoryItem — generated PER-style entity. Memory: product_id, warehouse_id, quantity
 
 type Entity struct {
 	store *persist.MemoryStore
@@ -22,14 +20,6 @@ func New(store *persist.MemoryStore) *Entity {
 
 func (e *Entity) Read(ctx context.Context, id string) (map[string]string, uint64) {
 	return e.store.Snapshot(ctx, id)
-}
-
-func (e *Entity) Ensure(ctx context.Context, id string, initial map[string]string) error {
-	_, ver := e.store.Snapshot(ctx, id)
-	if ver > 0 {
-		return nil
-	}
-	return e.store.Commit(ctx, id, 0, initial)
 }
 
 func (e *Entity) Receive(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error) {
@@ -61,6 +51,7 @@ func (e *Entity) Receive(ctx context.Context, id, actor string, expected uint64,
 	}
 	return expected + 1, nil
 }
+
 func (e *Entity) Dispatch(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error) {
 	if !auth.HasCapability(actor, "inventory.write") {
 		return 0, persist.ErrUnauthorized()
@@ -90,6 +81,7 @@ func (e *Entity) Dispatch(ctx context.Context, id, actor string, expected uint64
 	}
 	return expected + 1, nil
 }
+
 func (e *Entity) Adjust(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error) {
 	if !auth.HasCapability(actor, "inventory.adjust") {
 		return 0, persist.ErrUnauthorized()
@@ -143,8 +135,7 @@ func applyDispatch(next, payload map[string]string) error {
 	if d <= 0 {
 		return persist.ErrInvariant()
 	}
-	q := atoi(next["quantity"]) - d
-	next["quantity"] = itoa(q)
+	next["quantity"] = itoa(atoi(next["quantity"]) - d)
 	return nil
 }
 func applyAdjust(next, payload map[string]string) error {

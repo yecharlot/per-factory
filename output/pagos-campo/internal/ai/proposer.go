@@ -1,11 +1,8 @@
 package ai
 
-// Optional PER-style AI modules: they SUGGEST structured proposals only.
-// They never commit entity memory.
-
 type Proposal struct {
-	Entity     string `json:"entity"`
-	Transition string `json:"transition"`
+	Entity     string            `json:"entity"`
+	Transition string            `json:"transition"`
 	Payload    map[string]string `json:"payload"`
 }
 
@@ -13,7 +10,6 @@ type Proposer interface {
 	Suggest(entity string, snapshot map[string]string, version uint64) ([]Proposal, error)
 }
 
-// Enabled modules from domain spec: ['order_assistant']
 var Enabled = []string{"order_assistant"}
 
 type NullProposer struct{}

@@ -5,12 +5,10 @@ import (
 	"sync"
 )
 
-// MemoryStore is a dev/prod-light stand-in until AtomicOutboxPersister from PER is wired.
-// Generated apps keep the same call shape so swapping to PrismaTec-PER is mechanical.
 type MemoryStore struct {
-	mu    sync.Mutex
-	Data  map[string]map[string]string
-	Ver   map[string]uint64
+	mu   sync.Mutex
+	Data map[string]map[string]string
+	Ver  map[string]uint64
 }
 
 func NewMemoryStore() *MemoryStore {
@@ -54,6 +52,6 @@ type errString string
 
 func (e errString) Error() string { return string(e) }
 
-func ErrStale() error         { return errStale }
-func ErrUnauthorized() error  { return errUnauthorized }
-func ErrInvariant() error     { return errInvariant }
+func ErrStale() error        { return errStale }
+func ErrUnauthorized() error { return errUnauthorized }
+func ErrInvariant() error    { return errInvariant }

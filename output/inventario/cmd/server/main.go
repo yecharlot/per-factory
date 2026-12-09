@@ -15,6 +15,7 @@ import (
 func main() {
 	store := persist.NewMemoryStore()
 	inventoryEntity := inventory.New(store)
+
 	srv := &api.Server{
 		Read: map[string]func(ctx context.Context, id string) (map[string]string, uint64){
 			"inventory": inventoryEntity.Read,

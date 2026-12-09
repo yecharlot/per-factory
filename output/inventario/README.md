@@ -1,7 +1,19 @@
-# inventario frontend (PER Factory)
+# inventario (PER Factory)
 
-Abre `web/index.html` o sírvelo como estáticos.
+Vertical de inventario producto x almacen bajo PER
 
-Para fullstack, el backend sirve estos archivos en `/`.
+## Run
 
-Consola de entidad: GET snapshot + POST con `expected_version` (paradigma PER).
+```bash
+go run ./cmd/server
+```
+
+- GET /health
+- GET /api/{entity}/{id}
+- POST /api/{entity}/{id}/{transition}  body: {"expected_version":0,"payload":{...}}
+- Auth: Authorization: Bearer <role>
+- UI: /app/
+
+## Render
+
+See render.yaml

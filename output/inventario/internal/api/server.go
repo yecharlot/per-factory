@@ -1,23 +1,17 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
-
-	"context"
 )
-
-type Domain interface {
-	Read(ctx context.Context, id string) (map[string]string, uint64)
-	// dynamic transitions dispatched in handlers via typed wrappers registered below
-}
 
 type TransitionFunc func(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error)
 
 type Server struct {
 	Read             map[string]func(ctx context.Context, id string) (map[string]string, uint64)
-	Tx               map[string]TransitionFunc // key: entity/transitionLower
+	Tx               map[string]TransitionFunc
 	ActorFromRequest func(*http.Request) (string, error)
 }
 
@@ -78,11 +72,12 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			msg := err.Error()
 			code := 400
-			if msg == "unauthorized" {
+			switch msg {
+			case "unauthorized":
 				code = 403
-			} else if msg == "stale version" {
+			case "stale version":
 				code = 409
-			} else if msg == "unauthenticated" {
+			case "unauthenticated":
 				code = 401
 			}
 			http.Error(w, msg, code)

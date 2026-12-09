@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// DevAuthenticator maps Bearer token -> ActorID (token string itself in dev mode).
 type DevAuthenticator struct{}
 
 func (DevAuthenticator) Authenticate(ctx context.Context, actorID string) error {
@@ -22,7 +21,6 @@ type errString string
 
 func (e errString) Error() string { return string(e) }
 
-// RoleCapabilities is generated from the domain spec.
 var RoleCapabilities = map[string][]string{
 		"operator": {"order.create", "order.assign", "order.read"},
 		"field_agent": {"order.confirm_delivery", "order.read"},

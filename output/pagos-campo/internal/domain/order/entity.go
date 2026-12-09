@@ -8,9 +8,7 @@ import (
 	"github.com/yecharlot/per-app-pagos-campo/internal/persist"
 )
 
-// PaymentOrder — feature generada. Memoria: status, amount, currency, agent_id, beneficiary
-// Patrón PER: proponer transiciones; el store solo avanza si expected version coincide
-// e invariantes pasan. Sustituible por runtime PrismaTec-PER sin cambiar handlers.
+// PaymentOrder — generated PER-style entity. Memory: status, amount, currency, agent_id, beneficiary
 
 type Entity struct {
 	store *persist.MemoryStore
@@ -22,14 +20,6 @@ func New(store *persist.MemoryStore) *Entity {
 
 func (e *Entity) Read(ctx context.Context, id string) (map[string]string, uint64) {
 	return e.store.Snapshot(ctx, id)
-}
-
-func (e *Entity) Ensure(ctx context.Context, id string, initial map[string]string) error {
-	_, ver := e.store.Snapshot(ctx, id)
-	if ver > 0 {
-		return nil
-	}
-	return e.store.Commit(ctx, id, 0, initial)
 }
 
 func (e *Entity) Create(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error) {
@@ -61,6 +51,7 @@ func (e *Entity) Create(ctx context.Context, id, actor string, expected uint64, 
 	}
 	return expected + 1, nil
 }
+
 func (e *Entity) AssignAgent(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error) {
 	if !auth.HasCapability(actor, "order.assign") {
 		return 0, persist.ErrUnauthorized()
@@ -90,6 +81,7 @@ func (e *Entity) AssignAgent(ctx context.Context, id, actor string, expected uin
 	}
 	return expected + 1, nil
 }
+
 func (e *Entity) ConfirmPaid(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error) {
 	if !auth.HasCapability(actor, "order.confirm_delivery") {
 		return 0, persist.ErrUnauthorized()
@@ -119,6 +111,7 @@ func (e *Entity) ConfirmPaid(ctx context.Context, id, actor string, expected uin
 	}
 	return expected + 1, nil
 }
+
 func (e *Entity) Cancel(ctx context.Context, id, actor string, expected uint64, payload map[string]string) (uint64, error) {
 	if !auth.HasCapability(actor, "order.cancel") {
 		return 0, persist.ErrUnauthorized()
@@ -150,14 +143,11 @@ func (e *Entity) Cancel(ctx context.Context, id, actor string, expected uint64, 
 }
 
 func checkInvariants(m map[string]string) error {
-	if atoi(m["amount"]) <= 0 && m["status"] != "" && m["status"] != "cancelled" {
-		// amount required when order exists with status
-		if m["amount"] != "" && atoi(m["amount"]) <= 0 {
-			return persist.ErrInvariant()
-		}
+	if m["amount"] != "" && atoi(m["amount"]) <= 0 {
+		return persist.ErrInvariant()
 	}
-	// no_double_pay enforced by transition edges (status paid is terminal for ConfirmPaid)
-	// status edges enforced in transition Apply helpers when from/to set
+	// invariant: no_double_pay
+	// invariant: legal_status_edge
 	return nil
 }
 
