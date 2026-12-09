@@ -42,7 +42,7 @@ La capa de Factory no debe añadir JSON/SQLite como fuente autoritativa paralela
 
 ## Lo que no se considera terminado
 
-- Migrar La Tati (productos, stock, pedidos, estados y chat) a organismos y transiciones PER.
+- Completar la migración de La Tati: su agregado actual ya persiste productos, stock, pedidos y chat por transiciones PER; faltan los contratos de gestión, perfiles, fotos, eventos, intereses y autenticación.
 - Importar y preservar las aplicaciones fuente originales, sus contratos de API, UI, integraciones y reglas de negocio.
 - Reemplazar la autenticación de demostración y CORS abierto por controles de producción.
 - Implementar configuración de custodia, claves y privacidad según el entorno.
@@ -53,7 +53,7 @@ La capa de Factory no debe añadir JSON/SQLite como fuente autoritativa paralela
 ## Secuencia de migración
 
 1. **Runtime foundation**: dependencia fijada, adaptador, pruebas de commit/recuperación/autenticación. (Base añadida; requiere ejecutar pruebas con Go 1.26.)
-2. **La Tati**: definir organismos Product, Order y Conversation; expresar reserva de stock y cambios de estado como transiciones atómicas; mantener la UI y contratos HTTP originales.
+2. **La Tati**: usar inicialmente un organismo agregado de tienda para que reserva de stock + creación de pedido sean una sola transición atómica; mantener RootCID estable. Separar Product/Order/Conversation solo cuando exista una semántica transaccional cross-entity adecuada. Preservar ambas UIs y completar la paridad de rutas/payloads con el backend fuente.
 3. **Factory generator**: generar adaptadores PER reales y manifests de despliegue, nunca stores simulados; hacer generación no destructiva mediante staging y validación.
 4. **Source catalog**: importar repositorios originales con commit/ref fijado, detectar sus stacks y preservar su árbol; no regenerar su interfaz desde YAML.
 5. **Hardening**: autenticación, autorización, CORS, secretos, privacidad, observabilidad, recuperación y pruebas end-to-end.
