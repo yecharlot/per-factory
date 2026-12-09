@@ -56,7 +56,9 @@ func TestManagerSessionAndProductLifecyclePersistThroughPER(t *testing.T) {
 }
 
 func TestInterestIsPersistedAndDeduplicatedByThreadAndProduct(t *testing.T) {
-	_,h:=managerTestServer(t)
+	s,h:=managerTestServer(t)
+	s.Store.Products["p-1"]=map[string]any{"id":"p-1","title":"Precio pendiente","price_pending":true}
+	if err:=s.Store.Save(); err!=nil { t.Fatal(err) }
 	for i:=0;i<2;i++ {
 		req:=httptest.NewRequest(http.MethodPost,"/api/latati/interest",bytes.NewBufferString(`{"product_id":"p-1","thread":"thread-1","client_name":"Ana"}`))
 		req.Header.Set("Content-Type","application/json")
