@@ -117,3 +117,22 @@ output/            # apps generadas
 tools/             # new-vertical.sh
 docs/
 ```
+
+## Studio: apps generadas y deploy Render
+
+```bash
+export RENDER_API_KEY=rnd_xxx          # token Render
+export RENDER_OWNER_ID=tea-xxx         # opcional
+export PER_FACTORY_REPO=https://github.com/yecharlot/per-factory
+
+go run ./cmd/studio
+# http://127.0.0.1:7171 → pestaña "Apps generadas"
+```
+
+Desde el Studio puedes:
+
+1. Ver todas las apps en `output/`
+2. **Desplegar / actualizar en Render** (crea servicio Go con `rootDir=output/<app>`)
+3. Abrir la **URL de producción** y `/app/`
+
+Importante: el código de `output/<app>` debe estar en `main` de GitHub para que Render construya.
