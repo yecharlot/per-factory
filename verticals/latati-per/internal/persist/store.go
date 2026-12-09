@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
@@ -262,4 +263,23 @@ func (s *Store) WithLock(fn func() error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return fn()
+}
+
+
+// ExportBackup writes a consistent full PER backup while excluding concurrent
+// La Tati aggregate mutations. The returned manifest contains only metadata.
+func (s *Store) ExportBackup(ctx context.Context, dst io.Writer) (per.BackupManifest, error) {
+	if s == nil || s.runtime == nil || dst == nil {
+		return per.BackupManifest{}, errors.New("latati: store is not open")
+	}
+	var manifest per.BackupManifest
+	err := s.WithLock(func() error {
+		var exportErr error
+		manifest, exportErr = s.runtime.ExportBackup(ctx, dst)
+		return exportErr
+	})
+	if err != nil {
+		return per.BackupManifest{}, err
+	}
+	return manifest, nil
 }
