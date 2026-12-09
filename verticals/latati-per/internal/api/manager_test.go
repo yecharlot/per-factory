@@ -81,3 +81,20 @@ func TestManagerProfileAndResetRequireSessionAndConfirmation(t *testing.T) {
 	good:=requestJSON(t,h,http.MethodPost,"/api/latati/gestor/reset",`{"confirm":"RESET","keep_products":true,"keep_profile":true}`,token)
 	if good.Code!=http.StatusOK { t.Fatalf("reset status=%d body=%s",good.Code,good.Body.String()) }
 }
+
+func TestGlobalOrderAdministrationRequiresManagerSession(t *testing.T) {
+	s,h:=managerTestServer(t)
+	s.Store.Orders["o-1"]=map[string]any{"id":"o-1","status":"placed","thread":"customer-1"}
+	if err:=s.Store.Save(); err!=nil { t.Fatal(err) }
+	unauth:=requestJSON(t,h,http.MethodPost,"/api/latati/order/o-1",`{"status":"confirmed"}`,"")
+	if unauth.Code!=http.StatusUnauthorized { t.Fatalf("unauthenticated order update status=%d",unauth.Code) }
+	listUnauth:=requestJSON(t,h,http.MethodGet,"/api/latati/orders","","")
+	if listUnauth.Code!=http.StatusUnauthorized { t.Fatalf("unauthenticated global order list status=%d",listUnauth.Code) }
+	token:=loginManager(t,h)
+	updated:=requestJSON(t,h,http.MethodPost,"/api/latati/order/o-1",`{"status":"confirmed"}`,token)
+	if updated.Code!=http.StatusOK { t.Fatalf("manager order update status=%d body=%s",updated.Code,updated.Body.String()) }
+	list:=requestJSON(t,h,http.MethodGet,"/api/latati/orders","",token)
+	if list.Code!=http.StatusOK { t.Fatalf("manager global order list status=%d",list.Code) }
+	customer:=requestJSON(t,h,http.MethodGet,"/api/latati/orders?thread=customer-1","","")
+	if customer.Code!=http.StatusOK { t.Fatalf("customer thread order lookup status=%d",customer.Code) }
+}
