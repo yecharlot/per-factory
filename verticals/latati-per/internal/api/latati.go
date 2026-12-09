@@ -332,10 +332,8 @@ func withCORS(next http.Handler) http.Handler {
 				}
 			}
 			if !allowed {
-				if r.Method == http.MethodOptions {
-					http.Error(w, "origin not allowed", http.StatusForbidden)
-					return
-				}
+				http.Error(w, "origin not allowed", http.StatusForbidden)
+				return
 			} else {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Add("Vary", "Origin")
