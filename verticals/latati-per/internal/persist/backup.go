@@ -12,7 +12,7 @@ import (
 )
 
 // RestoreBackupToPath restores into a sibling staging directory, validates the
-// La Tati organism and shop aggregate, then atomically swaps the directory.
+// La Tati organism and shop aggregate, then replaces the directory using two same-filesystem renames with rollback on install failure.
 // The previous target is retained as a timestamped sibling for rollback.
 // The running La Tati process must be stopped before calling this function.
 func RestoreBackupToPath(ctx context.Context, target string, src io.Reader) (per.BackupManifest, string, error) {
