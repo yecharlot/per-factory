@@ -30,6 +30,8 @@ func main() {
 		"vero-identity.yaml":    filepath.Join(root, "specs", "verticals", "vero-identity.yaml"),
 		"wallet-light.yaml":     filepath.Join(root, "specs", "verticals", "wallet-light.yaml"),
 		"pulso-cubano.yaml":     filepath.Join(root, "specs", "verticals", "pulso-cubano.yaml"),
+		"alset-sales-hub.yaml":  filepath.Join(root, "specs", "verticals", "alset-sales-hub.yaml"),
+		"alset-streaming-hub.yaml": filepath.Join(root, "specs", "verticals", "alset-streaming-hub.yaml"),
 	}
 
 	mux := http.NewServeMux()
