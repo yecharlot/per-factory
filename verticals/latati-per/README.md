@@ -1,19 +1,32 @@
 # La Tati · vertical en migración a PrismaTec-PER
 
-Las dos interfaces se conservan desde los repositorios públicos `yecharlot/Latati` y `yecharlot/Gestion-Latati`: tienda en `/` y gestión en `/gestion/`. Sus commits de origen y transformaciones están fijados en `sources/latati.lock.yaml`. El módulo Go de este vertical ahora depende directamente de PrismaTec-PER y persiste el agregado de tienda mediante `IPFSStore`, `RecoverEntity` y `Entity.RequestTransition`.
+Las interfaces de tienda y gestión se conservan desde `yecharlot/Latati` y `yecharlot/Gestion-Latati`. La lógica de aplicación se está reconstruyendo dentro de este vertical; no depende de un backend Cloudflare o Render preexistente. Render es solo un posible host del proceso Go. Cloudflare puede aportar DNS/proxy/CDN, pero no es la autoridad de datos ni ejecuta la lógica de negocio de esta implementación.
 
-## Persistencia PER incorporada
+## Arquitectura y persistencia
 
 - RootCID estable del agregado: `root:latati:shop:default`.
-- Productos, pedidos, conversaciones y sus versiones se serializan dentro del estado de un único organismo de tienda.
-- La reserva de stock y la creación del pedido forman parte de la misma transición PER.
-- Cada confirmación pasa por la ruta única `RequestTransition`; PER escribe el registro causal y el outbox atómicamente.
-- Al reiniciar, el backend recupera estado e historial desde bloques CID respaldados por Pebble.
-- Ya no se crea un catálogo ficticio al iniciar una tienda vacía.
-- Si existe el antiguo `latati-per.json` y el RootCID aún no tiene historial, se importa una sola vez a PER. El archivo original se conserva intacto. Se puede indicar otra ruta con `LATATI_LEGACY_JSON_PATH`. `PER_DATA_DIR` conserva el significado antiguo de directorio de datos y el runtime usa su subdirectorio `per`; para fijar directamente el directorio Pebble se usa `PER_STORE_DIR`.
-- Si una transición falla, el adaptador restaura las estructuras en memoria al último snapshot confirmado.
-- CORS permite solo orígenes enumerados en `LATATI_ALLOWED_ORIGINS`; una lista vacía rechaza preflight cross-origin.
-- La administración exige `LATATI_ADMIN_TOKEN` configurado en el servidor y compara el token en tiempo constante. Un prefijo Bearer no basta.
+- PrismaTec-PER es el límite de transición, persistencia y recuperación. El vertical utiliza `IPFSStore`, `RecoverEntity` y `Entity.RequestTransition`.
+- Productos, stock, pedidos, conversaciones, intereses, perfil, fotos y marcadores de gestión se guardan en el estado del organismo de tienda.
+- La reserva de stock y la creación del pedido se confirman en una única transición PER.
+- Al reiniciar, se recupera el agregado desde bloques CID respaldados por Pebble.
+- No se crea un catálogo ficticio al iniciar una tienda vacía.
+- El antiguo `latati-per.json` se importa una sola vez si el RootCID no tiene historial; el original no se modifica.
+- Si una transición falla, el adaptador restaura la memoria al snapshot confirmado.
+- La lista CORS se restringe mediante `LATATI_ALLOWED_ORIGINS`.
+
+## Contratos incorporados en esta fase
+
+- Sesión de gestión: `POST /gestor/login`, PIN configurado en servidor y token HMAC firmado con expiración de 12 horas.
+- Productos: listado/creación/edición y acciones `soldout`, `restore`, `delete` (borrado lógico).
+- Fotos de producto: carga multipart en `/gestor/products/{id}/photo` y lectura pública en `/photo/{id}`.
+- Pedidos: consulta por hilo; listado global y cambios de estado requieren sesión de gestión.
+- Intereses: alta pública idempotente por combinación hilo/producto; gestión, marcado, borrado y limpieza protegidos.
+- Chat: lectura/escritura por hilo; listado de hilos y limpieza protegidos.
+- Perfil público y edición de gestión.
+- Marcado de pedidos vistos y reset confirmado de pedidos/chats/intereses.
+- `/events` ofrece conexión SSE y saludo inicial para reconexión de las UIs.
+
+La sesión requiere ambos secretos del lado servidor: `LATATI_ADMIN_PIN` y `LATATI_ADMIN_TOKEN`. El segundo debe tener al menos 32 caracteres aleatorios. Nunca incrustar estos secretos en HTML o JavaScript. Las operaciones administrativas no deben confiar en que el cliente o la UI oculten botones.
 
 ## Ejecución local
 
@@ -22,20 +35,20 @@ Requiere Go 1.26+.
 ```bash
 cd verticals/latati-per
 export PER_STORE_DIR=/ruta/persistente/latati-per
-export LATATI_ADMIN_TOKEN='secreto-generado-fuera-del-repositorio'
-export LATATI_ALLOWED_ORIGINS='https://tu-tienda.example,https://tu-gestion.example'
+export LATATI_ADMIN_PIN='PIN-secreto'
+export LATATI_ADMIN_TOKEN='secreto-aleatorio-de-al-menos-32-caracteres'
+export LATATI_ALLOWED_ORIGINS='https://tu-dominio.example'
 go mod download
 go test ./...
 go test -race ./...
+go vet ./...
 go run ./cmd/server
 ```
 
-No reutilices un directorio Pebble desde dos procesos simultáneamente. En despliegue, `PER_DATA_DIR` debe apuntar a un volumen persistente y protegido. Un filesystem efímero no satisface la promesa de recuperación tras redeploy.
+No abras un mismo directorio Pebble desde dos procesos simultáneamente. El directorio PER debe residir en almacenamiento persistente y protegido.
 
-## Estado: integración de runtime, no release productivo
+## Estado
 
-El backend de esta carpeta es una base de migración, no la implementación completa del backend original de La Tati. Los repositorios fuente publicados contienen principalmente la interfaz web estática; el backend que usa la UI en producción vive fuera de esos dos árboles públicos. La matriz exacta de rutas faltantes está en `../../docs/LATATI-SOURCE-PARITY.md`.
+La lógica principal de gestión y cliente está en construcción y ya tiene cobertura de pruebas de integración PER. No declarar todavía paridad total ni release productivo: falta completar y probar el contrato de pedidos/estados contra todos los caminos de la UI, publicación de eventos SSE en tiempo real, reglas de expiración/retención, límites de archivos, recuperación ante fallos y pruebas end-to-end de ambos frontends.
 
-El blueprint Render está marcado como `latati-per-preview` en plan gratuito: sirve para validar build/rutas, pero su filesystem es efímero y no garantiza recuperación tras redeploy. No almacenar datos reales allí. Para producción se necesita un volumen persistente y configurar `PER_STORE_DIR`, `LATATI_ADMIN_TOKEN` y `LATATI_ALLOWED_ORIGINS` en el entorno.
-
-No desplegar como sustituto productivo hasta completar paridad de API, autenticación real, gestión de fotos/archivos, perfiles, intereses, eventos, administración de pedidos y chats, y pruebas end-to-end contra la UI original.
+El blueprint Render continúa como preview en plan gratuito. Su filesystem es efímero y no garantiza recuperación tras redeploy; no almacenar datos reales ahí. Producción necesita un volumen persistente montado en `PER_STORE_DIR`, secretos configurados y una política de backup/restore verificada. Cloudflare no sustituye el almacenamiento durable PER.
