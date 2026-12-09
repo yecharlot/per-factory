@@ -176,8 +176,10 @@ func (s *Server) productPhoto(w http.ResponseWriter,r *http.Request) {
 	var encoded string
 	_ = s.Store.WithLock(func() error { encoded=s.Store.Photos[id]; return nil })
 	if encoded=="" { http.NotFound(w,r); return }
+	contentType:="image/jpeg"
+	if parts:=strings.SplitN(encoded,";base64,",2); len(parts)==2 { contentType=parts[0]; encoded=parts[1] }
 	data,err:=base64.StdEncoding.DecodeString(encoded); if err!=nil { http.Error(w,"invalid photo",500); return }
-	w.Header().Set("Content-Type","image/jpeg"); w.Header().Set("Cache-Control","public, max-age=300"); _,_=w.Write(data)
+	w.Header().Set("Content-Type",contentType); w.Header().Set("Cache-Control","public, max-age=300"); _,_=w.Write(data)
 }
 
 func (s *Server) managerPhoto(w http.ResponseWriter,r *http.Request) {
@@ -190,7 +192,8 @@ func (s *Server) managerPhoto(w http.ResponseWriter,r *http.Request) {
 	if header.Size>6<<20 { http.Error(w,"photo too large",413); return }
 	kind,_,_:=mime.ParseMediaType(header.Header.Get("Content-Type")); if !strings.HasPrefix(kind,"image/") { http.Error(w,"image only",415); return }
 	data,err:=io.ReadAll(io.LimitReader(file,6<<20+1)); if err!=nil || len(data)>6<<20 { http.Error(w,"invalid photo",400); return }
-	encoded:=base64.StdEncoding.EncodeToString(data)
+	detected:=http.DetectContentType(data); if !strings.HasPrefix(detected,"image/") { http.Error(w,"uploaded data is not a supported image",415); return }
+	encoded:=detected+";base64,"+base64.StdEncoding.EncodeToString(data)
 	err=s.Store.WithLock(func() error { if s.Store.Products[id]==nil { return errString("product not found") }; s.Store.Photos[id]=encoded; s.Store.Products[id]["photo"]=true; s.Store.Products[id]["updated_at"]=time.Now().UTC().Format(time.RFC3339Nano); s.Store.VerP[id]++; return s.Store.Save() })
 	if err!=nil { http.Error(w,err.Error(),400); return }; writeJSON(w,map[string]any{"ok":true})
 }
