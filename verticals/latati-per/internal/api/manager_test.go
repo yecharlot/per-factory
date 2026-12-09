@@ -119,3 +119,18 @@ func TestManagerPhotoUploadIsPersistedAndServedWithDetectedType(t *testing.T) {
 	if getRes.Header().Get("Content-Type")!="image/jpeg" { t.Fatalf("photo content type=%q",getRes.Header().Get("Content-Type")) }
 	if !bytes.Equal(getRes.Body.Bytes(),imageBytes) { t.Fatal("served photo bytes differ from uploaded bytes") }
 }
+
+func TestChatCannotForgeManagerIdentity(t *testing.T) {
+	s,h:=managerTestServer(t)
+	req:=httptest.NewRequest(http.MethodPost,"/api/latati/chat",bytes.NewBufferString(`{"thread":"th-1","from":"gestor","text":"spoof"}`))
+	req.Header.Set("Content-Type","application/json"); req.Header.Set("X-LaTati-Thread","th-1")
+	res:=httptest.NewRecorder(); h.ServeHTTP(res,req)
+	if res.Code!=http.StatusUnauthorized { t.Fatalf("forged manager message status=%d",res.Code) }
+	if len(s.Store.Chats["th-1"])!=0 { t.Fatal("forged manager message was persisted") }
+	token:=loginManager(t,h)
+	managerReq:=httptest.NewRequest(http.MethodPost,"/api/latati/chat",bytes.NewBufferString(`{"thread":"th-1","from":"gestor","text":"respuesta"}`))
+	managerReq.Header.Set("Content-Type","application/json"); managerReq.Header.Set("X-LaTati-Thread","th-1"); managerReq.Header.Set("X-LaTati-Token",token)
+	managerRes:=httptest.NewRecorder(); h.ServeHTTP(managerRes,managerReq)
+	if managerRes.Code!=http.StatusOK { t.Fatalf("manager chat status=%d body=%s",managerRes.Code,managerRes.Body.String()) }
+	if got:=s.Store.Chats["th-1"][0]["from"]; got!="gestor" { t.Fatalf("manager sender=%v, want gestor",got) }
+}
