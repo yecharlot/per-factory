@@ -1,0 +1,23 @@
+version: 1
+sources:
+  - name: latati-storefront
+    repository: https://github.com/yecharlot/Latati
+    ref: main
+    commit: 8e79b907c3735cba7b7562777a4217aeebffa800
+    source_path: index.html
+    imported_path: verticals/latati-per/web/index.html
+    transformations:
+      - API base redirected to same-origin /api/latati
+  - name: latati-management
+    repository: https://github.com/yecharlot/Gestion-Latati
+    ref: main
+    commit: 2d82cc286f9b942e1b6fc06a1ec2425cf8bd363b
+    source_path: index.html
+    imported_path: verticals/latati-per/web/gestion/index.html
+    transformations:
+      - API base redirected to same-origin /api/latati
+      - embedded client-side PIN removed; login requires user input
+      - password field added to the login screen
+notes:
+  - Source repositories contain frontend assets, not the complete original backend.
+  - API compatibility and production authentication remain release blockers.
