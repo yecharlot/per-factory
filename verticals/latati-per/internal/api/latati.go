@@ -1,8 +1,10 @@
 package api
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -238,10 +240,13 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 			"ts": time.Now().UTC().Format(time.RFC3339),
 			"text": body["text"], "from": body["from"],
 		}
-		_ = s.Store.WithLock(func() error {
+		if err := s.Store.WithLock(func() error {
 			s.Store.Chats[thread] = append(s.Store.Chats[thread], msg)
 			return s.Store.Save()
-		})
+		}); err != nil {
+			http.Error(w, "could not persist message", http.StatusInternalServerError)
+			return
+		}
 		writeJSON(w, map[string]any{"ok": true, "message": msg})
 		return
 	}
@@ -253,9 +258,9 @@ func (s *Server) adminProduct(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "POST", 405)
 		return
 	}
-	// Bearer manager
-	if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
-		http.Error(w, "unauthenticated", 401)
+	// Require a server-side secret; a Bearer prefix alone is not authentication.
+	if !validAdminToken(r) {
+		http.Error(w, "unauthenticated", http.StatusUnauthorized)
 		return
 	}
 	var body map[string]any
@@ -267,7 +272,7 @@ func (s *Server) adminProduct(w http.ResponseWriter, r *http.Request) {
 	if id == "" {
 		id = "p-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	}
-	_ = s.Store.WithLock(func() error {
+	if err := s.Store.WithLock(func() error {
 		cur := s.Store.Products[id]
 		if cur == nil {
 			cur = map[string]any{"id": id, "status": "listed"}
@@ -279,7 +284,10 @@ func (s *Server) adminProduct(w http.ResponseWriter, r *http.Request) {
 		s.Store.Products[id] = cur
 		s.Store.VerP[id] = s.Store.VerP[id] + 1
 		return s.Store.Save()
-	})
+	}); err != nil {
+		http.Error(w, "could not persist product", http.StatusInternalServerError)
+		return
+	}
 	writeJSON(w, map[string]any{"ok": true, "id": id})
 }
 
@@ -334,4 +342,22 @@ func withCORS(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func validAdminToken(r *http.Request) bool {
+	expected := os.Getenv("LATATI_ADMIN_TOKEN")
+	if expected == "" {
+		return false
+	}
+	provided := strings.TrimSpace(r.Header.Get("X-LaTati-Token"))
+	if provided == "" {
+		authorization := r.Header.Get("Authorization")
+		if strings.HasPrefix(authorization, "Bearer ") {
+			provided = strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer "))
+		}
+	}
+	if provided == "" || len(provided) != len(expected) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) == 1
 }
