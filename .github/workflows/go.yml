@@ -1,0 +1,67 @@
+name: PER Factory Go verification
+
+on:
+  push:
+    branches:
+      - evolution/real-vertical-apps
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: true
+      - name: Resolve Factory dependencies
+        run: go mod download
+      - name: Factory unit and integration tests
+        run: go test -mod=mod ./...
+      - name: Factory race detector
+        run: go test -mod=mod -race ./...
+      - name: Factory static analysis
+        run: go vet -mod=mod ./...
+      - name: Resolve La Tati vertical dependencies
+        working-directory: verticals/latati-per
+        run: go mod download
+      - name: La Tati unit and integration tests
+        working-directory: verticals/latati-per
+        run: go test -mod=mod ./...
+      - name: La Tati race detector
+        working-directory: verticals/latati-per
+        run: go test -mod=mod -race ./...
+      - name: La Tati static analysis
+        working-directory: verticals/latati-per
+        run: go vet -mod=mod ./...
+
+      - name: Syntax-check preserved La Tati browser scripts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = [
+              Path("verticals/latati-per/web/index.html"),
+              Path("verticals/latati-per/web/gestion/index.html"),
+          ]
+          out = Path("/tmp/latati-browser-scripts")
+          out.mkdir(exist_ok=True)
+          count = 0
+          for source in files:
+              html = source.read_text(encoding="utf-8")
+              scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html, re.I)
+              for index, script in enumerate(scripts):
+                  target = out / f"{source.parent.name}-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  count += 1
+          if count == 0:
+              raise SystemExit("No inline browser scripts found")
+          print(f"Extracted {count} inline scripts")
+          PY
+          for script in /tmp/latati-browser-scripts/*.js; do node --check "$script"; done

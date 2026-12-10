@@ -2,9 +2,27 @@ services:
   - type: web
     name: latati-per
     runtime: go
-    plan: free
-    buildCommand: go build -o bin/server ./cmd/server
+    plan: starter
+    rootDir: verticals/latati-per
+    buildCommand: go mod download && go build -trimpath -ldflags="-s -w" -o bin/server ./cmd/server
     startCommand: ./bin/server
+    healthCheckPath: /health
+    disk:
+      name: latati-per-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
-      - key: PORT
-        value: "8080"
+      - key: LATATI_ENV
+        value: production
+      - key: GO_VERSION
+        value: 1.26.0
+      - key: PER_STORE_DIR
+        value: /var/data/per
+      - key: PER_NODE_ID
+        value: latati-render-primary
+      - key: LATATI_ADMIN_PIN
+        sync: false
+      - key: LATATI_ADMIN_TOKEN
+        sync: false
+      - key: LATATI_ALLOWED_ORIGINS
+        sync: false
